@@ -130,6 +130,7 @@ export default function DepartureList({
 
   /** A departure to open on arrival: where "Book Now" returns after logging in. */
   const [preselect, setPreselect] = useState<string | null>(null);
+  const [startAtDetails, setStartAtDetails] = useState(false);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -146,6 +147,8 @@ export default function DepartureList({
     }
     // Sent back from logging in or signing up partway through a booking.
     if (q.get("book") === "1" && wanted.status !== "SOLD_OUT" && wanted.status !== "CANCELLED") {
+      // Back from the login page: carry on at traveler details, not from the start.
+      if (q.get("step") === "details") setStartAtDetails(true);
       openDrawer(wanted, validParty ? { adults: a, rooms: validRooms ? r : 1 } : undefined);
     }
     setYear(wanted.startDate.slice(0, 4));
@@ -298,6 +301,7 @@ export default function DepartureList({
           departure={drawerDep}
           maxTravelers={maxTravelers}
           paymentCopy={paymentCopy}
+          startAtDetails={startAtDetails}
         />
       )}
     </div>

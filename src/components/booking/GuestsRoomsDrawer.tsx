@@ -62,9 +62,11 @@ type Props = {
   departure: Departure;
   maxTravelers: number | null;
   paymentCopy: PaymentCopy;
+  /** Open on traveler details: where a visitor lands after logging in or signing up. */
+  startAtDetails?: boolean;
 };
 
-type Step = "rooms" | "travelers" | "payment" | "account";
+type Step = "rooms" | "travelers" | "payment";
 type Submit =
   | { kind: "idle" }
   | { kind: "sending" }
@@ -85,19 +87,18 @@ export default function GuestsRoomsDrawer({
   departure,
   maxTravelers,
   paymentCopy,
+  startAtDetails = false,
 }: Props) {
   // `mounted` keeps the panel in the page long enough to slide out; `shown`
   // drives the slide itself.
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
-  const [step, setStep] = useState<Step>("rooms");
+  const [step, setStep] = useState<Step>(startAtDetails ? "travelers" : "rooms");
   const [draft, setDraft] = useState<TravelerDraft>(
     () => loadSaved(departure.id)?.draft ?? blankDraft(totals(rooms).travelers)
   );
   const [showErrors, setShowErrors] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [resume, setResume] = useState<Step | null>(null);
-  const [account, setAccount] = useState<{ name: string; email: string } | null>(null);
   const [submit, setSubmit] = useState<Submit>({ kind: "idle" });
   const partySize = totals(rooms).travelers;
   const done = submit.kind === "done";
@@ -179,7 +180,6 @@ export default function GuestsRoomsDrawer({
   type Me = { signedIn?: boolean; name?: string; email?: string };
   const applyMe = useCallback((me: Me) => {
     setSignedIn(Boolean(me.signedIn));
-    setAccount(me.signedIn ? { name: String(me.name ?? ""), email: String(me.email ?? "") } : null);
     if (!me.signedIn) return;
     const [first = "", ...rest] = String(me.name ?? "").trim().split(/\s+/);
     setDraft((d) => ({
@@ -216,10 +216,11 @@ export default function GuestsRoomsDrawer({
   const detailErrors = validateDraft(draft, rooms);
   const method = isPaymentMethod(draft.paymentMethod) ? draft.paymentMethod : null;
   const loginNext = encodeURIComponent(
-    `/packages/${slug}?departure=${departure.id}&adults=${travelers}&rooms=${roomCount}&book=1#dates`
+    `/packages/${slug}?departure=${departure.id}&adults=${travelers}&rooms=${roomCount}&book=1&step=details#dates`
   );
-  // Step 2 is always the account: a visitor logs in, a signed-in traveler confirms who they are.
-  const stepNumber = step === "rooms" ? 1 : step === "account" ? 2 : step === "travelers" ? 3 : 4;
+  // Step 2 is logging in or signing up, on its own page: a visitor leaves the drawer for it
+  // and comes back to step 3. A signed-in traveler has already done it, so goes from 1 to 3.
+  const stepNumber = step === "rooms" ? 1 : step === "travelers" ? 3 : 4;
   const totalSteps = 4;
   const stepTitle = done
     ? "Booking requested"
@@ -227,9 +228,7 @@ export default function GuestsRoomsDrawer({
       ? "Select Guests & Rooms"
       : step === "travelers"
         ? "Traveler Details"
-        : step === "payment"
-          ? "Payment"
-          : signedIn ? "Your account" : "Log in to continue";
+        : "Payment";
 
   const update = (id: string, change: (r: Room) => Room) => onRooms(rooms.map((r) => (r.id === id ? change(r) : r)));
 
@@ -247,6 +246,28 @@ export default function GuestsRoomsDrawer({
     setStep("payment");
   }
 
+  /** Step 2 for a visitor: the login / sign-up page. Their choices are already saved in this tab. */
+  function goToLogin() {
+    window.location.href = `/login?reason=booking&next=${loginNext}`;
+  }
+
+  async function continueFromRooms() {
+    let known = signedIn;
+    if (known === null) {
+      const me = await fetchMe();
+      if (me.signedIn !== undefined) {
+        applyMe(me);
+        known = Boolean(me.signedIn);
+      }
+    }
+    if (known === false) {
+      save(departure.id, { rooms, draft });
+      goToLogin();
+      return;
+    }
+    setStep("travelers");
+  }
+
   async function confirmBooking() {
     if (!method || submit.kind === "sending") return;
     setSubmit({ kind: "sending" });
@@ -262,11 +283,8 @@ export default function GuestsRoomsDrawer({
       clearSaved(departure.id);
       setSubmit({ kind: "done", id: result.id, reference: result.reference });
     } else if (result.kind === "login") {
-      // The session ended while they were filling this in: log in again, then back to payment.
-      setSignedIn(false);
-      setResume("payment");
-      setSubmit({ kind: "idle" });
-      setStep("account");
+      // The session ended before the final confirm: log in again and come back to the details.
+      goToLogin();
     } else setSubmit({ kind: "error", message: result.message });
   }
 
@@ -417,26 +435,6 @@ export default function GuestsRoomsDrawer({
               errors={detailErrors}
               showErrors={showErrors}
             />
-          ) : step === "account" ? (
-            <AccountStep
-              signedIn={signedIn}
-              account={account}
-              email={draft.email}
-              loginNext={loginNext}
-              onLoggedIn={async () => {
-                const me = await fetchMe();
-                applyMe(me);
-                setSignedIn(true);
-                setSubmit({ kind: "idle" });
-                setStep(resume ?? "travelers");
-                setResume(null);
-              }}
-              onSwitch={async () => {
-                await fetch("/api/auth/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) }).catch(() => {});
-                setSignedIn(false);
-                setAccount(null);
-              }}
-            />
           ) : (
             <PaymentStep
               draft={draft}
@@ -479,25 +477,13 @@ export default function GuestsRoomsDrawer({
               <div className="flex gap-2.5">
                 <button
                   type="button"
-                  onClick={() => (step === "rooms" ? close() : setStep(step === "payment" ? "travelers" : step === "travelers" ? "account" : "rooms"))}
+                  onClick={() => (step === "rooms" ? close() : setStep(step === "payment" ? "travelers" : "rooms"))}
                   disabled={submit.kind === "sending"}
                   className={backButton}
                 >
                   {step === "rooms" ? "Cancel" : "Back"}
                 </button>
-                {step === "account" ? (
-                  signedIn ? (
-                    <button type="button" onClick={() => { setSubmit({ kind: "idle" }); setStep(resume ?? "travelers"); setResume(null); }} className={nextButton}>
-                      Continue
-                      <ArrowIcon />
-                    </button>
-                  ) : (
-                    <button type="submit" form="drawer-login" disabled={signedIn === null} className={nextButton}>
-                      Log in &amp; continue
-                      <ArrowIcon />
-                    </button>
-                  )
-                ) : step === "payment" ? (
+                {step === "payment" ? (
                   <button type="button" onClick={() => confirmBooking()} disabled={!method || submit.kind === "sending"} className={nextButton}>
                     {submit.kind === "sending" ? "Booking…" : "Confirm booking"}
                     {submit.kind !== "sending" && <ArrowIcon />}
@@ -510,7 +496,7 @@ export default function GuestsRoomsDrawer({
                       if (step === "rooms") {
                         onContinue(rooms);
                         setShowErrors(false);
-                        setStep("account");
+                        void continueFromRooms();
                       } else goToPayment();
                     }}
                     className={nextButton}
@@ -783,110 +769,6 @@ function PaymentStep({
         {submit.kind === "error" && <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{submit.message}</p>}
       </div>
     </div>
-  );
-}
-
-/**
- * Step 2 for a visitor: log in right here, straight after choosing guests and rooms. Everything
- * entered so far is still in the drawer, so nothing is lost. Booking is for
- * travelers only, so another kind of account is told why instead of continuing.
- */
-function AccountStep({
-  signedIn,
-  account,
-  email,
-  loginNext,
-  onLoggedIn,
-  onSwitch,
-}: {
-  signedIn: boolean | null;
-  account: { name: string; email: string } | null;
-  email: string;
-  loginNext: string;
-  onLoggedIn: () => void;
-  onSwitch: () => void;
-}) {
-  const [problem, setProblem] = useState<string | null>(null);
-  const [show, setShow] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const input =
-    "w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm outline-none focus:border-brand-800 focus:ring-2 focus:ring-brand-800/20";
-
-  async function login(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (busy) return;
-    setProblem(null);
-    setBusy(true);
-    const f = new FormData(e.currentTarget);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: f.get("email"), password: f.get("password"), realm: "public" }),
-    }).catch(() => null);
-    setBusy(false);
-    if (!res || !res.ok) {
-      const data = res ? await res.json().catch(() => ({})) : {};
-      setProblem(typeof data.error === "string" ? data.error : res ? "Login failed" : "Couldn't reach the server. Please try again.");
-      return;
-    }
-    const me = (await res.json().catch(() => ({}))) as { role?: string };
-    if (me.role !== "TRAVELER") {
-      setProblem("Booking needs a traveler account. Please log in with your traveler account, or create one.");
-      return;
-    }
-    onLoggedIn();
-  }
-
-  if (signedIn === null) return <p className="mt-3 text-sm text-stone-600">Checking your account…</p>;
-  if (signedIn) {
-    return (
-      <div className="mt-2 space-y-3">
-        <div className="rounded-xl bg-brand-50 px-3 py-3">
-          <p className="text-sm font-bold text-brand-950">You&apos;re logged in</p>
-          <p className="mt-1 text-sm text-stone-800">
-            {account?.name && <strong>{account.name}</strong>}
-            {account?.name && account?.email ? " · " : ""}
-            {account?.email}
-          </p>
-        </div>
-        <button type="button" onClick={onSwitch} className="text-sm font-semibold text-brand-900 underline">
-          Use a different account
-        </button>
-      </div>
-    );
-  }
-  return (
-    <form id="drawer-login" onSubmit={login} className="mt-2 space-y-3">
-      <div className="rounded-xl bg-brand-50 px-3 py-3">
-        <p className="text-sm font-bold text-brand-950">You need an account to book</p>
-        <p className="mt-0.5 text-xs leading-snug text-stone-700">
-          Log in to go on to traveler details. Your guests and rooms are kept.
-        </p>
-      </div>
-      <div>
-        <label htmlFor="drawer-email" className="mb-1 block text-xs font-semibold text-stone-600">Email</label>
-        <input id="drawer-email" name="email" type="email" required autoComplete="username" defaultValue={email} className={input} />
-      </div>
-      <div>
-        <label htmlFor="drawer-password" className="mb-1 block text-xs font-semibold text-stone-600">Password</label>
-        <div className="relative">
-          <input id="drawer-password" name="password" type={show ? "text" : "password"} required autoComplete="current-password" className={`${input} pr-16`} />
-          <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-semibold text-brand-900 hover:bg-stone-100">
-            {show ? "Hide" : "Show"}
-          </button>
-        </div>
-      </div>
-      <div aria-live="polite" className="empty:hidden">
-        {problem && <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{problem}</p>}
-      </div>
-      <p className="border-t border-stone-200 pt-3 text-center text-sm text-stone-700">
-        New here?{" "}
-        <Link href={`/register?next=${loginNext}`} className="font-semibold text-brand-900 underline">
-          Create an account
-        </Link>
-        <span className="block text-[11px] text-stone-500">Your booking details are kept, and you&apos;ll come straight back.</span>
-      </p>
-    </form>
   );
 }
 
