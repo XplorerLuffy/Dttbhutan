@@ -167,7 +167,7 @@ export default async function PackagesPage({
                     tags={[`${it.durationDays} days`, ...destinationNames.slice(0, 3)]}
                     ratingAverage={null}
                     ratingCount={0}
-                    priceLabel={<Money btn={Number(it.pricePerPerson)} />}
+                    priceLabel={<Money btn={Number(it.pricePerPerson)} usd={it.priceUsd === null ? null : Number(it.priceUsd)} />}
                     priceSubLabel="per person"
                   />
                 );

@@ -52,3 +52,8 @@ export function formatCurrency(amountBTN: number, currency: CurrencyCode, rates:
   const separator = currency === "BTN" ? " " : "";
   return `${symbol}${separator}${formattedValue}`;
 }
+
+/** A USD amount the client set, shown as given: $1,250.00. */
+export function formatUsd(amount: number): string {
+  return `$${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}

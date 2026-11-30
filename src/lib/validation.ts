@@ -282,6 +282,8 @@ export const itineraryAdminSchema = z.object({
   description: z.string().max(5000).optional(),
   durationDays: z.coerce.number().int().min(1).max(60),
   pricePerPerson: z.coerce.number().positive(),
+  // Nullable for the same reason as the cover photo below: clearing the box has to send an explicit null.
+  priceUsd: z.number().positive().max(10_000_000).nullish(),
   maxGroupSize: z.coerce.number().int().positive().optional(),
   difficulty: z.enum(["EASY", "MODERATE", "CHALLENGING"]),
   category: z.enum(["TREKKING", "CULTURAL", "WILDLIFE", "HONEYMOON"]),

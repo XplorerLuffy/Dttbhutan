@@ -43,6 +43,8 @@ type InitialValues = {
   description: string;
   durationDays: number;
   pricePerPerson: number;
+  /** Optional USD price; "" when not set. */
+  priceUsd: number | "";
   maxGroupSize: number | "";
   difficulty: "EASY" | "MODERATE" | "CHALLENGING";
   category: "TREKKING" | "CULTURAL" | "WILDLIFE" | "HONEYMOON";
@@ -102,6 +104,7 @@ export default function ItineraryForm({
   const [description, setDescription] = useState(initial?.description ?? "");
   const [durationDays, setDurationDays] = useState(initial?.durationDays ?? 5);
   const [pricePerPerson, setPricePerPerson] = useState(initial?.pricePerPerson ?? 0);
+  const [priceUsd, setPriceUsd] = useState<number | "">(initial?.priceUsd ?? "");
   const [maxGroupSize, setMaxGroupSize] = useState<number | "">(initial?.maxGroupSize ?? "");
   const [difficulty, setDifficulty] = useState(initial?.difficulty ?? "EASY");
   const [category, setCategory] = useState(initial?.category ?? "CULTURAL");
@@ -167,6 +170,8 @@ export default function ItineraryForm({
       description: description || undefined,
       durationDays,
       pricePerPerson,
+      // null, not undefined: emptying the box has to clear the stored USD price.
+      priceUsd: priceUsd === "" ? null : priceUsd,
       maxGroupSize: maxGroupSize === "" ? undefined : maxGroupSize,
       difficulty,
       category,
@@ -274,6 +279,20 @@ export default function ItineraryForm({
               required
               className="input"
             />
+          </Field>
+          <Field label="Price/person (USD, optional)">
+            <input
+              type="number"
+              min={1}
+              step="0.01"
+              value={priceUsd}
+              onChange={(e) => setPriceUsd(e.target.value === "" ? "" : Number(e.target.value))}
+              placeholder="e.g. 1250"
+              className="input"
+            />
+            <p className="mt-1 text-xs text-stone-500">
+              If set, visitors viewing prices in USD see exactly this. Leave empty to show the Nu. price converted at today&apos;s rate. Other currencies always convert from the Nu. price.
+            </p>
           </Field>
           <Field label="Max group size (optional)">
             <input

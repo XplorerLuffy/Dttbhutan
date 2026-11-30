@@ -25,7 +25,7 @@ type Props = {
   tripTitle: string;
   tripImage: string | null;
   durationDays: number;
-  departure: { id: string; startDate: string; endDate: string; price: number };
+  departure: { id: string; startDate: string; endDate: string; price: number; priceUsd?: number | null };
   rooms: { adults: number; beds: number }[];
   paymentCopy: PaymentCopy;
   lead: { name: string; email: string };
@@ -131,6 +131,7 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
   }
 
   const total = departure.price * travelers;
+  const totalUsd = departure.priceUsd == null ? null : departure.priceUsd * travelers;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -302,7 +303,7 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
               <dl className="mt-4 space-y-2 border-t border-stone-200 pt-3 text-sm text-stone-800">
                 <div className="flex justify-between gap-3">
                   <dt>Guests x {travelers}</dt>
-                  <dd><Money btn={total} /></dd>
+                  <dd><Money btn={total} usd={totalUsd} /></dd>
                 </div>
                 <div className="flex justify-between gap-3 text-xs text-stone-600">
                   <dt>• {rooms.length} {rooms.length === 1 ? "room" : "rooms"}</dt>
@@ -313,7 +314,7 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
                 </div>
                 <div className="flex justify-between gap-3 border-t border-stone-200 pt-2 font-semibold">
                   <dt>Total Trip Cost</dt>
-                  <dd><Money btn={total} /></dd>
+                  <dd><Money btn={total} usd={totalUsd} /></dd>
                 </div>
                 <div className="flex justify-between gap-3 bg-stone-100 px-2 py-1.5 font-semibold">
                   <dt>Due Today</dt>

@@ -72,7 +72,7 @@ export default function TripCard({
       meta={meta}
       ratingAverage={rating?._avg.rating ?? null}
       ratingCount={rating?._count.rating ?? 0}
-      priceLabel={<Money btn={Number(itinerary.pricePerPerson)} />}
+      priceLabel={<Money btn={Number(itinerary.pricePerPerson)} usd={itinerary.priceUsd === null ? null : Number(itinerary.priceUsd)} />}
     />
   );
 }

@@ -169,6 +169,10 @@ export default async function HomePage() {
         category,
         count: inCategory.length,
         fromPrice: Math.min(...inCategory.map((p) => Number(p.pricePerPerson))),
+        fromPriceUsd: (() => {
+          const cheapest = [...inCategory].sort((a, b) => Number(a.pricePerPerson) - Number(b.pricePerPerson))[0];
+          return cheapest?.priceUsd == null ? null : Number(cheapest.priceUsd);
+        })(),
         photoUrl:
           content(`home.collections.${category}.image`).trim() ||
           (inCategory.find((p) => p.coverPhotoUrl)?.coverPhotoUrl ?? null),

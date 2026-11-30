@@ -135,6 +135,8 @@ export default async function PackageDetailPage({
     startDate: d.startDate.toISOString().slice(0, 10),
     endDate: d.endDate.toISOString().slice(0, 10),
     price: Number(d.priceOverride ?? itinerary.pricePerPerson),
+    // The client's USD price applies to departures at the standard price; one with its own Nu. price converts.
+    priceUsd: d.priceOverride === null && itinerary.priceUsd !== null ? Number(itinerary.priceUsd) : null,
     status: d.status,
     note: d.note,
   }));
@@ -247,6 +249,13 @@ export default async function PackageDetailPage({
   const basePrice = Number(itinerary.pricePerPerson);
   const priceLow = departurePrices.length > 0 ? Math.min(...departurePrices) : basePrice;
   const priceHigh = departurePrices.length > 0 ? Math.max(...departurePrices) : basePrice;
+  // The USD range only when every departure has a USD price; otherwise USD viewers get converted prices.
+  const usdBase = itinerary.priceUsd === null ? null : Number(itinerary.priceUsd);
+  const usdPrices = departures.map((d) => d.priceUsd);
+  const allUsd = usdPrices.length > 0 ? usdPrices.every((v) => v != null) : usdBase !== null;
+  const usdList = usdPrices.length > 0 ? (usdPrices as number[]) : usdBase !== null ? [usdBase] : [];
+  const usdLow = allUsd ? Math.min(...usdList) : null;
+  const usdHigh = allUsd ? Math.max(...usdList) : null;
 
   // The route, in the order the trip visits it: consecutive days in the same
   // place collapse into one stop, so a three-night base reads as one pin with
@@ -413,10 +422,10 @@ export default async function PackageDetailPage({
           price={
             priceHigh > priceLow ? (
               <>
-                <Money btn={priceLow} /> – <Money btn={priceHigh} />
+                <Money btn={priceLow} usd={usdLow} /> – <Money btn={priceHigh} usd={usdHigh} />
               </>
             ) : (
-              <Money btn={priceLow} />
+              <Money btn={priceLow} usd={usdLow} />
             )
           }
           priceNote="Includes guide, transport, hotels and the daily SDF"

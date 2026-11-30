@@ -13,6 +13,7 @@ export type SavedTourCard = {
   destination: string;
   durationDays: number;
   priceBTN: number;
+  priceUsd?: number | null;
   rating: number | null;
   reviewCount: number;
 };
@@ -100,7 +101,7 @@ export default function Wishlist({ initial }: { initial: SavedTourCard[] }) {
                     </div>
                     <p className="shrink-0 text-right">
                       <span className="block text-xs text-stone-500">From</span>
-                      <Money btn={t.priceBTN} className="font-display text-lg font-bold text-[#18334D]" />
+                      <Money btn={t.priceBTN} usd={t.priceUsd} className="font-display text-lg font-bold text-[#18334D]" />
                     </p>
                   </div>
                   <div className="mt-auto flex items-center justify-between gap-3 pt-4">

@@ -38,7 +38,7 @@ export default async function BookPage({
 
   const itinerary = await prisma.itinerary.findUnique({
     where: { slug },
-    select: { id: true, title: true, slug: true, status: true, coverPhotoUrl: true, durationDays: true, pricePerPerson: true, maxGroupSize: true },
+    select: { id: true, title: true, slug: true, status: true, coverPhotoUrl: true, durationDays: true, pricePerPerson: true, priceUsd: true, maxGroupSize: true },
   });
   if (!itinerary || itinerary.status !== "PUBLISHED") notFound();
   if (!departureId || !rooms) redirect(`${tourBack}#dates`);
@@ -75,7 +75,7 @@ export default async function BookPage({
       tripTitle={itinerary.title}
       tripImage={itinerary.coverPhotoUrl}
       durationDays={itinerary.durationDays}
-      departure={{ id: departure.id, startDate: iso(facts.startDate), endDate: iso(facts.endDate), price: facts.pricePerPerson }}
+      departure={{ id: departure.id, startDate: iso(facts.startDate), endDate: iso(facts.endDate), price: facts.pricePerPerson, priceUsd: departure.priceOverride === null && itinerary.priceUsd !== null ? Number(itinerary.priceUsd) : null }}
       rooms={rooms}
       paymentCopy={paymentCopy}
       lead={{ name: user.name, email: user.email }}

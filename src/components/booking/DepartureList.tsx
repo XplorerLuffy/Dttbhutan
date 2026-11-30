@@ -38,6 +38,8 @@ export type DepartureView = {
   startDate: string;
   endDate: string;
   price: number;
+  /** The client's USD price for this departure, when it has one (a departure with its own Nu. price has none). */
+  priceUsd?: number | null;
   status: "OPEN" | "LIMITED" | "SOLD_OUT" | "CANCELLED";
   note: string | null;
 };
@@ -418,7 +420,7 @@ function DepartureRow({
         {!isPrivate && bookable && onBookTrip && (
           <div className="order-last flex w-full items-center justify-between gap-4 sm:order-none sm:w-auto">
             <p className="text-sm leading-tight text-stone-700">
-              From <strong className="text-base text-stone-900"><Money btn={d.price} /></strong>
+              From <strong className="text-base text-stone-900"><Money btn={d.price} usd={d.priceUsd} /></strong>
               <span className="block">per person</span>
             </p>
             <button
@@ -502,7 +504,7 @@ function DepartureRow({
                     Price
                   </dt>
                   <dd className="font-display text-lg font-bold text-brand-800">
-                    <Money btn={d.price} />
+                    <Money btn={d.price} usd={d.priceUsd} />
                     <span className="ml-1 text-sm font-medium text-stone-500">/person</span>
                   </dd>
                 </div>
@@ -1048,12 +1050,12 @@ function BookPanel({
           <div>
             <p className="text-stone-900">
               <span className="font-display text-3xl font-bold">
-                <Money btn={d.price} />
+                <Money btn={d.price} usd={d.priceUsd} />
               </span>
               <span className="text-xl">/person</span>
             </p>
             <p className="mt-1 text-sm text-stone-700">
-              {party} &middot; <Money btn={d.price * adults} /> in total
+              {party} &middot; <Money btn={d.price * adults} usd={d.priceUsd == null ? null : d.priceUsd * adults} /> in total
             </p>
             <div className="mt-4 flex items-center gap-2">
               <MapPinIcon />
@@ -1074,7 +1076,7 @@ function BookPanel({
             step === "confirm" || step === "sending" ? (
               <div className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm sm:text-center">
                 <p className="font-semibold text-stone-900">
-                  Book {party} for <Money btn={d.price * adults} />?
+                  Book {party} for <Money btn={d.price * adults} usd={d.priceUsd == null ? null : d.priceUsd * adults} />?
                 </p>
                 <p className="mt-0.5 text-xs text-stone-600">Nothing is charged now. We confirm, then arrange payment.</p>
                 <div className="mt-3 flex gap-2 sm:justify-center">

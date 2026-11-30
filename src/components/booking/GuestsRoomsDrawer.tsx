@@ -32,7 +32,7 @@ import {
  * is sent to log in before this panel opens (see DepartureList).
  */
 
-type Departure = { id: string; startDate: string; endDate: string; price: number };
+type Departure = { id: string; startDate: string; endDate: string; price: number; priceUsd?: number | null };
 
 type Props = {
   open: boolean;
@@ -269,6 +269,7 @@ export default function GuestsRoomsDrawer({
                 travelers={travelers}
                 rooms={roomCount}
                 pricePerPerson={departure.price}
+                pricePerPersonUsd={departure.priceUsd}
               />
             </>
           }
@@ -376,6 +377,7 @@ function TripSummary({
   travelers,
   rooms,
   pricePerPerson,
+  pricePerPersonUsd,
   compact = false,
 }: {
   title: string;
@@ -385,6 +387,7 @@ function TripSummary({
   travelers: number;
   rooms: number;
   pricePerPerson: number;
+  pricePerPersonUsd?: number | null;
   /** For the payment step, where the choices below need the room: no photo, no tag. */
   compact?: boolean;
 }) {
@@ -433,13 +436,13 @@ function TripSummary({
         <div className="flex items-center justify-between">
           <dt className="text-stone-700">Price per person</dt>
           <dd className="font-semibold text-stone-900">
-            <Money btn={pricePerPerson} />
+            <Money btn={pricePerPerson} usd={pricePerPersonUsd} />
           </dd>
         </div>
         <div className="flex items-center justify-between text-sm">
           <dt className="font-bold text-stone-900">Estimated total</dt>
           <dd className="font-bold text-brand-950">
-            <Money btn={pricePerPerson * travelers} />
+            <Money btn={pricePerPerson * travelers} usd={pricePerPersonUsd == null ? null : pricePerPersonUsd * travelers} />
           </dd>
         </div>
       </dl>

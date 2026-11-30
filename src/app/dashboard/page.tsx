@@ -99,6 +99,7 @@ export default async function TravelerDashboardPage() {
       destination: placesOf(it.days),
       durationDays: it.durationDays,
       priceBTN: Number(it.pricePerPerson),
+      priceUsd: it.priceUsd === null ? null : Number(it.priceUsd),
       rating: r?._avg.rating ?? null,
       reviewCount: r?._count._all ?? 0,
     };

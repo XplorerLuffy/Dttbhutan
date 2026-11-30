@@ -21,6 +21,7 @@ export type Collection = {
   category: string;
   count: number;
   fromPrice: number;
+  fromPriceUsd?: number | null;
   /** A cover photo from one of the tours in this collection, when any has one. */
   photoUrl: string | null;
 };
@@ -80,7 +81,7 @@ export default function FeaturedCollections({
             <div className="absolute inset-x-0 bottom-0 p-6 text-white">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
                 {c.count} {c.count === 1 ? "trip" : "trips"} · from{" "}
-                <Money btn={c.fromPrice} />
+                <Money btn={c.fromPrice} usd={c.fromPriceUsd} />
               </p>
               <h3 className="mt-2 font-display text-2xl font-semibold leading-tight">
                 {content(`home.collections.${c.category}.title`)}

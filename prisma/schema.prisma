@@ -406,6 +406,9 @@ model Itinerary {
   description    String?
   durationDays   Int
   pricePerPerson Decimal           @db.Decimal(10, 2)
+  /// Optional price in US dollars. When set, visitors viewing prices in USD see exactly
+  /// this (a number the client chose), not the Ngultrum price converted at today's rate.
+  priceUsd       Decimal?          @db.Decimal(10, 2)
   maxGroupSize   Int?
   difficulty     TripDifficulty    @default(EASY)
   category       ItineraryCategory @default(CULTURAL)

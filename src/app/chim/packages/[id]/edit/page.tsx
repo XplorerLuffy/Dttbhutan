@@ -42,6 +42,7 @@ export default async function EditPackagePage({
           description: itinerary.description ?? "",
           durationDays: itinerary.durationDays,
           pricePerPerson: Number(itinerary.pricePerPerson),
+          priceUsd: itinerary.priceUsd === null ? "" : Number(itinerary.priceUsd),
           maxGroupSize: itinerary.maxGroupSize ?? "",
           difficulty: itinerary.difficulty,
           category: itinerary.category,

@@ -165,7 +165,7 @@ export default async function DestinationDetailPage({
                 <h3 className="font-semibold">{it.title}</h3>
                 <p className="mt-1 text-sm text-stone-500">{it.durationDays} days</p>
                 <p className="mt-2 font-medium text-brand-800">
-                  <Money btn={Number(it.pricePerPerson)} /> / person
+                  <Money btn={Number(it.pricePerPerson)} usd={it.priceUsd === null ? null : Number(it.priceUsd)} /> / person
                 </p>
               </MotionCard>
             ))}
