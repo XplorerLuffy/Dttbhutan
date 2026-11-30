@@ -36,6 +36,14 @@ export default function TripViewSwitch({
   const [datesOpen, setDatesOpen] = useState(false);
   const [scrollTo, setScrollTo] = useState<string | null>(null);
 
+  // Sent back from logging in or signing up partway through booking: the booking
+  // panel is opened by the dates view, which is not mounted until it is asked for,
+  // so open it on arrival or the visitor lands on the overview with no panel.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("book") === "1" && q.get("departure")) setDatesOpen(true);
+  }, []);
+
   // Scrolling has to wait for the target to exist: coming back from the
   // dates, the section is mounted by this same render, so the jump happens
   // in the effect that follows it rather than in the click handler.
