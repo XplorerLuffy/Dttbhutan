@@ -96,6 +96,8 @@ export default function GuestsRoomsDrawer({
   );
   const [showErrors, setShowErrors] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [resume, setResume] = useState<Step | null>(null);
+  const [sawLogin, setSawLogin] = useState(false);
   const [submit, setSubmit] = useState<Submit>({ kind: "idle" });
   const partySize = totals(rooms).travelers;
   const done = submit.kind === "done";
@@ -171,31 +173,39 @@ export default function GuestsRoomsDrawer({
     save(departure.id, { rooms, draft });
   }, [mounted, done, departure.id, rooms, draft]);
 
-  // Who is signed in, asked when the traveler reaches the details: it fills in
-  // the lead traveler's name and email, or tells a visitor an account is needed.
+  // Who is signed in, asked as soon as the drawer opens: a signed-in traveler's
+  // name and email fill in the first traveler, and a visitor is asked to log in
+  // right after choosing guests and rooms.
+  type Me = { signedIn?: boolean; name?: string; email?: string };
+  const applyMe = useCallback((me: Me) => {
+    setSignedIn(Boolean(me.signedIn));
+    if (!me.signedIn) return;
+    const [first = "", ...rest] = String(me.name ?? "").trim().split(/\s+/);
+    setDraft((d) => ({
+      ...d,
+      email: d.email || me.email || "",
+      travelers: d.travelers.map((t, i) =>
+        i === 0 && !t.firstName && !t.lastName ? { ...t, firstName: first, lastName: rest.join(" ") } : t
+      ),
+    }));
+  }, []);
+  const fetchMe = useCallback(
+    () =>
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((r) => r.json() as Promise<Me>)
+        .catch(() => ({ signedIn: undefined }) as Me),
+    []
+  );
   useEffect(() => {
-    if (step !== "travelers" || signedIn !== null) return;
+    if (!mounted || signedIn !== null) return;
     let live = true;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((me: { signedIn?: boolean; name?: string; email?: string }) => {
-        if (!live) return;
-        setSignedIn(Boolean(me.signedIn));
-        if (!me.signedIn) return;
-        const [first = "", ...rest] = String(me.name ?? "").trim().split(/\s+/);
-        setDraft((d) => ({
-          ...d,
-          email: d.email || me.email || "",
-          travelers: d.travelers.map((t, i) =>
-            i === 0 && !t.firstName && !t.lastName ? { ...t, firstName: first, lastName: rest.join(" ") } : t
-          ),
-        }));
-      })
-      .catch(() => {});
+    fetchMe().then((me) => {
+      if (live && me.signedIn !== undefined) applyMe(me);
+    });
     return () => {
       live = false;
     };
-  }, [step, signedIn]);
+  }, [mounted, signedIn, fetchMe, applyMe]);
 
   if (!mounted) return null;
 
@@ -207,9 +217,10 @@ export default function GuestsRoomsDrawer({
   const loginNext = encodeURIComponent(
     `/packages/${slug}?departure=${departure.id}&adults=${travelers}&rooms=${roomCount}&book=1#dates`
   );
-  const stepNumber = step === "rooms" ? 1 : step === "travelers" ? 2 : step === "payment" ? 3 : 4;
-  // A signed-in traveler books after payment (3 steps); a visitor logs in as a 4th.
-  const totalSteps = signedIn === false || step === "account" ? 4 : 3;
+  // A visitor logs in as step 2, right after guests and rooms (4 steps); a signed-in traveler has 3.
+  const withLogin = signedIn === false || step === "account" || sawLogin;
+  const stepNumber = step === "rooms" ? 1 : step === "account" ? 2 : step === "travelers" ? (withLogin ? 3 : 2) : withLogin ? 4 : 3;
+  const totalSteps = withLogin ? 4 : 3;
   const stepTitle = done
     ? "Booking requested"
     : step === "rooms"
@@ -218,7 +229,7 @@ export default function GuestsRoomsDrawer({
         ? "Traveler Details"
         : step === "payment"
           ? "Payment"
-          : "Log in to confirm";
+          : "Log in to continue";
 
   const update = (id: string, change: (r: Room) => Room) => onRooms(rooms.map((r) => (r.id === id ? change(r) : r)));
 
@@ -236,14 +247,8 @@ export default function GuestsRoomsDrawer({
     setStep("payment");
   }
 
-  async function confirmBooking(known?: boolean) {
+  async function confirmBooking() {
     if (!method || submit.kind === "sending") return;
-    // Not signed in: nothing is sent yet. Step 4 is the log-in, then it books.
-    if (known === undefined && signedIn === false) {
-      setSubmit({ kind: "idle" });
-      setStep("account");
-      return;
-    }
     setSubmit({ kind: "sending" });
     const result = await bookDeparture({
       itineraryId,
@@ -257,7 +262,9 @@ export default function GuestsRoomsDrawer({
       clearSaved(departure.id);
       setSubmit({ kind: "done", id: result.id, reference: result.reference });
     } else if (result.kind === "login") {
+      // The session ended while they were filling this in: log in again, then back to payment.
       setSignedIn(false);
+      setResume("payment");
       setSubmit({ kind: "idle" });
       setStep("account");
     } else setSubmit({ kind: "error", message: result.message });
@@ -409,17 +416,19 @@ export default function GuestsRoomsDrawer({
               onDraft={setDraft}
               errors={detailErrors}
               showErrors={showErrors}
-              signedIn={signedIn}
             />
           ) : step === "account" ? (
             <AccountStep
               email={draft.email}
               loginNext={loginNext}
-              sending={submit.kind === "sending"}
-              error={submit.kind === "error" ? submit.message : null}
-              onLoggedIn={() => {
+              onLoggedIn={async () => {
+                const me = await fetchMe();
+                applyMe(me);
+                setSawLogin(true);
                 setSignedIn(true);
-                void confirmBooking(true);
+                setSubmit({ kind: "idle" });
+                setStep(resume ?? "travelers");
+                setResume(null);
               }}
             />
           ) : (
@@ -464,16 +473,16 @@ export default function GuestsRoomsDrawer({
               <div className="flex gap-2.5">
                 <button
                   type="button"
-                  onClick={() => (step === "rooms" ? close() : setStep(step === "account" ? "payment" : step === "payment" ? "travelers" : "rooms"))}
+                  onClick={() => (step === "rooms" ? close() : setStep(step === "payment" ? "travelers" : "rooms"))}
                   disabled={submit.kind === "sending"}
                   className={backButton}
                 >
                   {step === "rooms" ? "Cancel" : "Back"}
                 </button>
                 {step === "account" ? (
-                  <button type="submit" form="drawer-login" disabled={submit.kind === "sending"} className={nextButton}>
-                    {submit.kind === "sending" ? "Booking…" : "Log in & confirm booking"}
-                    {submit.kind !== "sending" && <ArrowIcon />}
+                  <button type="submit" form="drawer-login" className={nextButton}>
+                    Log in &amp; continue
+                    <ArrowIcon />
                   </button>
                 ) : step === "payment" ? (
                   <button type="button" onClick={() => confirmBooking()} disabled={!method || submit.kind === "sending"} className={nextButton}>
@@ -488,7 +497,8 @@ export default function GuestsRoomsDrawer({
                       if (step === "rooms") {
                         onContinue(rooms);
                         setShowErrors(false);
-                        setStep("travelers");
+                        if (signedIn === false) setStep("account");
+                        else setStep("travelers");
                       } else goToPayment();
                     }}
                     className={nextButton}
@@ -765,21 +775,17 @@ function PaymentStep({
 }
 
 /**
- * Step 4 for a visitor: log in right here, then the booking is sent. Everything
+ * Step 2 for a visitor: log in right here, straight after choosing guests and rooms. Everything
  * entered so far is still in the drawer, so nothing is lost. Booking is for
  * travelers only, so another kind of account is told why instead of continuing.
  */
 function AccountStep({
   email,
   loginNext,
-  sending,
-  error,
   onLoggedIn,
 }: {
   email: string;
   loginNext: string;
-  sending: boolean;
-  error: string | null;
   onLoggedIn: () => void;
 }) {
   const [problem, setProblem] = useState<string | null>(null);
@@ -790,7 +796,7 @@ function AccountStep({
 
   async function login(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || sending) return;
+    if (busy) return;
     setProblem(null);
     setBusy(true);
     const f = new FormData(e.currentTarget);
@@ -816,9 +822,9 @@ function AccountStep({
   return (
     <form id="drawer-login" onSubmit={login} className="mt-2 space-y-3">
       <div className="rounded-xl bg-brand-50 px-3 py-3">
-        <p className="text-sm font-bold text-brand-950">One last step</p>
+        <p className="text-sm font-bold text-brand-950">You need an account to book</p>
         <p className="mt-0.5 text-xs leading-snug text-stone-700">
-          Log in to confirm your booking. Your rooms, traveler details and payment choice are kept.
+          Log in to go on to traveler details. Your guests and rooms are kept.
         </p>
       </div>
       <div>
@@ -835,7 +841,7 @@ function AccountStep({
         </div>
       </div>
       <div aria-live="polite" className="empty:hidden">
-        {(problem || error) && <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{problem ?? error}</p>}
+        {problem && <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{problem}</p>}
       </div>
       <p className="border-t border-stone-200 pt-3 text-center text-sm text-stone-700">
         New here?{" "}

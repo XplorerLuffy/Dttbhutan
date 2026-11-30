@@ -49,14 +49,12 @@ export default function TravelerForm({
   onDraft,
   errors,
   showErrors,
-  signedIn,
 }: {
   rooms: Room[];
   draft: TravelerDraft;
   onDraft: (d: TravelerDraft) => void;
   errors: Record<string, string>;
   showErrors: boolean;
-  signedIn: boolean | null;
 }) {
   const uid = useId();
   const roomFor = roomOfTraveler(rooms);
@@ -79,11 +77,6 @@ export default function TravelerForm({
         Tell us who is travelling. Please enter names exactly as they appear on each traveler&apos;s passport.
       </p>
 
-      {signedIn === false && (
-        <p className="rounded-lg bg-brand-50 px-3 py-2 text-xs text-stone-700">
-          Fill this in now. You&apos;ll log in or create an account as the last step, after payment.
-        </p>
-      )}
 
       {draft.travelers.map((t, i) => (
         <section key={i} aria-label={`Traveler ${i + 1}`} className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm">
