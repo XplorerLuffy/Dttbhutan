@@ -11,6 +11,9 @@ import LogoutButton from "@/components/LogoutButton";
  * The admin frame: a warm sidebar of grouped, icon-led links, a top bar with
  * search and the signed-in person, and the page beneath.
  *
+ * data-lenis-prevent on both sidebars: the site's smooth scroll takes over mouse-wheel events
+ * everywhere else, so without it the wheel does nothing over a sidebar taller than the screen.
+ *
  * On a phone the sidebar becomes a drawer behind a menu button. The drawer is
  * portalled to <body>: the page is wrapped in a transform for its fade-in,
  * and a `fixed` element inside a transformed parent is positioned against
@@ -165,7 +168,7 @@ export default function DashboardShell({
         </div>
       )}
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r border-stone-200/80 bg-[#fcf6e9] px-3 py-5 lg:flex">
+      <aside data-lenis-prevent className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto overscroll-contain border-r border-stone-200/80 bg-[#fcf6e9] px-3 py-5 lg:flex">
         {brand}
         <div className="mt-6 flex-1">{navList}</div>
         {tagline && (
@@ -240,7 +243,7 @@ export default function DashboardShell({
         createPortal(
           <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
             <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-            <div className="absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col overflow-y-auto bg-[#fcf6e9] px-3 py-5 shadow-xl">
+            <div data-lenis-prevent className="absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col overflow-y-auto overscroll-contain bg-[#fcf6e9] px-3 py-5 shadow-xl">
               <div className="flex items-center justify-between">
                 {brand}
                 <button
