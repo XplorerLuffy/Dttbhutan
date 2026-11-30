@@ -48,12 +48,12 @@ export default async function NavBar() {
 
   return (
     <header className="border-b border-stone-200/70 bg-[#fbf8f4] text-brand-900">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 min-[1100px]:gap-6 xl:gap-8">
-        <Link href="/" aria-label={`${company.name} — home`} className="flex min-w-0 shrink-0 items-center min-[1100px]:mr-4 xl:mr-6">
-          <LogoLockup className="h-8 w-auto max-w-full sm:h-9 xl:h-10" />
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 min-[1200px]:gap-6 min-[1440px]:gap-8">
+        <Link href="/" aria-label={`${company.name} — home`} className="flex min-w-0 shrink-0 items-center min-[1200px]:mr-4 min-[1440px]:mr-6">
+          <LogoLockup className="h-8 w-auto max-w-full sm:h-9 min-[1440px]:h-10" />
         </Link>
 
-        <nav className="hidden items-center gap-3.5 whitespace-nowrap text-[13.5px] font-semibold min-[1100px]:flex xl:gap-6 xl:text-[15px]">
+        <nav className="hidden items-center gap-3.5 whitespace-nowrap text-[13.5px] font-semibold min-[1200px]:flex min-[1440px]:gap-6 min-[1440px]:text-[15px]">
           <PackagesMenu packages={packages} triggerClassName={link} label="Tours" />
           <ServicesMenu triggerClassName={link} />
           <DestinationsMenu destinations={destinations} triggerClassName={link} />
@@ -64,18 +64,18 @@ export default async function NavBar() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 whitespace-nowrap text-sm min-[1100px]:flex xl:gap-5">
+        <div className="hidden items-center gap-3 whitespace-nowrap text-sm min-[1200px]:flex min-[1440px]:gap-5">
           <CurrencySelector compact />
           <NavAccount />
           <Link
             href="/custom-tour"
-            className="rounded-xl bg-brand-900 px-4 py-2.5 font-semibold text-white transition-colors hover:bg-brand-800 xl:px-5"
+            className="rounded-xl bg-brand-900 px-4 py-2.5 font-semibold text-white transition-colors hover:bg-brand-800 min-[1440px]:px-5"
           >
             Plan Your Trip
           </Link>
         </div>
 
-        <MobileMenu destinations={destinations} packages={packages} className="min-[1100px]:hidden" />
+        <MobileMenu destinations={destinations} packages={packages} className="min-[1200px]:hidden" />
       </div>
     </header>
   );
