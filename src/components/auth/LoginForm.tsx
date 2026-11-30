@@ -26,7 +26,7 @@ export default function LoginForm({ admin = false }: { admin?: boolean }) {
     if (q.get("expired")) {
       setNotice("For security, you were signed out after a period of inactivity. Please log in again.");
     } else if (q.get("reason") === "booking") {
-      setNotice("Log in or create an account to continue your booking. Your guests and rooms are saved.");
+      setNotice("Log in or create an account to book this trip. You'll choose your guests and rooms next.");
     } else if (q.get("reason") === "custom-tour") {
       setNotice("Log in to send your custom tour request. Your trip details are saved and will be waiting for you.");
     }

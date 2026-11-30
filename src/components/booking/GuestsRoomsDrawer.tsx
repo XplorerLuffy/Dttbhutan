@@ -62,8 +62,6 @@ type Props = {
   departure: Departure;
   maxTravelers: number | null;
   paymentCopy: PaymentCopy;
-  /** Open on traveler details: where a visitor lands after logging in or signing up. */
-  startAtDetails?: boolean;
 };
 
 type Step = "rooms" | "travelers" | "payment";
@@ -87,13 +85,12 @@ export default function GuestsRoomsDrawer({
   departure,
   maxTravelers,
   paymentCopy,
-  startAtDetails = false,
 }: Props) {
   // `mounted` keeps the panel in the page long enough to slide out; `shown`
   // drives the slide itself.
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
-  const [step, setStep] = useState<Step>(startAtDetails ? "travelers" : "rooms");
+  const [step, setStep] = useState<Step>("rooms");
   const [draft, setDraft] = useState<TravelerDraft>(
     () => loadSaved(departure.id)?.draft ?? blankDraft(totals(rooms).travelers)
   );
@@ -216,12 +213,11 @@ export default function GuestsRoomsDrawer({
   const detailErrors = validateDraft(draft, rooms);
   const method = isPaymentMethod(draft.paymentMethod) ? draft.paymentMethod : null;
   const loginNext = encodeURIComponent(
-    `/packages/${slug}?departure=${departure.id}&adults=${travelers}&rooms=${roomCount}&book=1&step=details#dates`
+    `/packages/${slug}?departure=${departure.id}&adults=${travelers}&rooms=${roomCount}&book=1#dates`
   );
-  // Step 2 is logging in or signing up, on its own page: a visitor leaves the drawer for it
-  // and comes back to step 3. A signed-in traveler has already done it, so goes from 1 to 3.
-  const stepNumber = step === "rooms" ? 1 : step === "travelers" ? 3 : 4;
-  const totalSteps = 4;
+  // Logging in comes before this panel opens (see DepartureList), so the steps are these three.
+  const stepNumber = step === "rooms" ? 1 : step === "travelers" ? 2 : 3;
+  const totalSteps = 3;
   const stepTitle = done
     ? "Booking requested"
     : step === "rooms"
@@ -246,26 +242,9 @@ export default function GuestsRoomsDrawer({
     setStep("payment");
   }
 
-  /** Step 2 for a visitor: the login / sign-up page. Their choices are already saved in this tab. */
+  /** Only if the session ends mid-booking: log in again; the drawer reopens with everything kept. */
   function goToLogin() {
     window.location.href = `/login?reason=booking&next=${loginNext}`;
-  }
-
-  async function continueFromRooms() {
-    let known = signedIn;
-    if (known === null) {
-      const me = await fetchMe();
-      if (me.signedIn !== undefined) {
-        applyMe(me);
-        known = Boolean(me.signedIn);
-      }
-    }
-    if (known === false) {
-      save(departure.id, { rooms, draft });
-      goToLogin();
-      return;
-    }
-    setStep("travelers");
   }
 
   async function confirmBooking() {
@@ -283,7 +262,7 @@ export default function GuestsRoomsDrawer({
       clearSaved(departure.id);
       setSubmit({ kind: "done", id: result.id, reference: result.reference });
     } else if (result.kind === "login") {
-      // The session ended before the final confirm: log in again and come back to the details.
+      // The session ended before the final confirm: log in again and come back.
       goToLogin();
     } else setSubmit({ kind: "error", message: result.message });
   }
@@ -496,7 +475,7 @@ export default function GuestsRoomsDrawer({
                       if (step === "rooms") {
                         onContinue(rooms);
                         setShowErrors(false);
-                        void continueFromRooms();
+                        setStep("travelers");
                       } else goToPayment();
                     }}
                     className={nextButton}
