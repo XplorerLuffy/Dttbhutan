@@ -24,6 +24,10 @@ export async function PATCH(
     // Priced in dollars; bookings are charged in Ngultrum at today's rate.
     const itinerary = { ...fields, pricePerPerson: btnFromUsd(fields.priceUsd, (await getCurrentRates()).USD) };
 
+    if (!(await prisma.tripCategory.findUnique({ where: { key: itinerary.category }, select: { id: true } }))) {
+      return NextResponse.json({ error: "That category no longer exists. Choose another." }, { status: 400 });
+    }
+
     const existing = await prisma.itinerary.findUnique({ where: { slug: itinerary.slug } });
     if (existing && existing.id !== id) {
       return NextResponse.json({ error: "That slug is already in use" }, { status: 409 });

@@ -1,3 +1,4 @@
+import { getCategoryLabels } from "@/lib/categories";
 import Link from "next/link";
 import Image from "next/image";
 import { getCurrentUser } from "@/lib/auth";
@@ -14,12 +15,6 @@ const BT_OFFSET = 6 * 60 * 60 * 1000; // Bhutan is UTC+6, all year
 /** Calendar day in Bhutan time, as YYYY-MM-DD. */
 const btDay = (d: Date) => new Date(d.getTime() + BT_OFFSET).toISOString().slice(0, 10);
 
-const CATEGORY_LABEL: Record<string, string> = {
-  CULTURAL: "Cultural tours",
-  TREKKING: "Trekking",
-  WILDLIFE: "Wildlife",
-  HONEYMOON: "Honeymoon & retreats",
-};
 const TYPE_LABEL: Record<string, string> = {
   GUIDE: "Guides",
   HOTEL: "Hotels",
@@ -53,7 +48,7 @@ export default async function AdminHomePage({
   const monthStartUtc = new Date(`${today.slice(0, 8)}01T00:00:00Z`);
   const monthEndUtc = new Date(Date.UTC(monthStartUtc.getUTCFullYear(), monthStartUtc.getUTCMonth() + 1, 1));
 
-  const [work, bookings, enquiries, customTours, recent, departures, monthDepartures, monthStarts] =
+  const [work, bookings, enquiries, customTours, recent, departures, monthDepartures, monthStarts, CATEGORY_LABEL] =
     await Promise.all([
       getAdminWorkload(),
       prisma.booking.findMany({
@@ -94,6 +89,7 @@ export default async function AdminHomePage({
         where: { startDate: { gte: monthStartUtc, lt: monthEndUtc }, status: { not: "CANCELLED" } },
         select: { startDate: true },
       }),
+      getCategoryLabels(),
     ]);
 
   // --- bucket everything by Bhutan calendar day ---

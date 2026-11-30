@@ -59,6 +59,11 @@ export const adminAccountSchema = z
     path: ["newPassword"],
   });
 
+/** A category's name, as the admin types it. */
+export const categoryLabelSchema = z.object({
+  label: z.string().trim().min(2, "Enter a name of at least 2 characters").max(40, "Keep the name under 40 characters"),
+});
+
 /** A traveler editing their own name and phone from Profile & Settings. */
 export const travelerProfileSchema = z.object({
   name: z.string().trim().min(2, "Enter your full name").max(100, "That name is too long"),
@@ -309,7 +314,8 @@ export const itineraryAdminSchema = z.object({
   priceUsd: z.number({ message: "Enter the price in US dollars" }).positive("Enter the price in US dollars").max(10_000_000),
   maxGroupSize: z.coerce.number().int().positive().optional(),
   difficulty: z.enum(["EASY", "MODERATE", "CHALLENGING"]),
-  category: z.enum(["TREKKING", "CULTURAL", "WILDLIFE", "HONEYMOON"]),
+  // One of the admin-managed categories; the routes check it exists.
+  category: z.string().trim().min(1, "Choose a category").max(40),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
   // Nullable, not just optional: the PATCH route spreads the parsed object
   // straight into prisma.update, so an omitted key leaves the column alone.

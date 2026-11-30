@@ -47,7 +47,7 @@ type InitialValues = {
   priceUsd: number | "";
   maxGroupSize: number | "";
   difficulty: "EASY" | "MODERATE" | "CHALLENGING";
-  category: "TREKKING" | "CULTURAL" | "WILDLIFE" | "HONEYMOON";
+  category: string;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   coverPhotoUrl: string;
   includes: string; // comma-separated
@@ -89,10 +89,12 @@ function splitList(value: string) {
 
 export default function ItineraryForm({
   destinations,
+  categories,
   initial,
   usdRate,
 }: {
   destinations: { id: string; name: string }[];
+  categories: { key: string; label: string }[];
   initial?: InitialValues;
   /** Nu. per US dollar today, for the "about Nu. …" line under the price. */
   usdRate: number;
@@ -109,7 +111,7 @@ export default function ItineraryForm({
   const [priceUsd, setPriceUsd] = useState<number | "">(initial?.priceUsd ?? "");
   const [maxGroupSize, setMaxGroupSize] = useState<number | "">(initial?.maxGroupSize ?? "");
   const [difficulty, setDifficulty] = useState(initial?.difficulty ?? "EASY");
-  const [category, setCategory] = useState(initial?.category ?? "CULTURAL");
+  const [category, setCategory] = useState(initial?.category ?? categories[0]?.key ?? "CULTURAL");
   const [status, setStatus] = useState(initial?.status ?? "DRAFT");
   const [coverPhotoUrl, setCoverPhotoUrl] = useState(initial?.coverPhotoUrl ?? "");
   const [includes, setIncludes] = useState(initial?.includes ?? "");
@@ -306,12 +308,16 @@ export default function ItineraryForm({
         </div>
 
         <Field label="Category">
-          <select value={category} onChange={(e) => setCategory(e.target.value as typeof category)} className="input">
-            <option value="TREKKING">Trekking</option>
-            <option value="CULTURAL">Cultural</option>
-            <option value="WILDLIFE">Wildlife</option>
-            <option value="HONEYMOON">Honeymoon</option>
+          <select value={category} onChange={(e) => setCategory(e.target.value)} className="input">
+            {categories.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label}
+              </option>
+            ))}
           </select>
+          <p className="mt-1 text-xs text-stone-500">
+            Need another kind of trip? Add it under <a href="/chim/categories" className="underline">Categories</a>.
+          </p>
         </Field>
 
         <Field label="Status">

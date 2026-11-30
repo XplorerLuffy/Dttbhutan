@@ -68,6 +68,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     },
 
     { href: "/chim/packages", label: "Package tours", icon: "packages", section: "Catalogue" },
+    { href: "/chim/categories", label: "Categories", icon: "packages", section: "Catalogue" },
     { href: "/chim/destinations", label: "Destinations", icon: "destinations", section: "Catalogue" },
     { href: "/chim/travel-guide", label: "Travel guide", icon: "guide", section: "Catalogue" },
 

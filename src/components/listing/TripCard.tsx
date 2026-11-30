@@ -3,7 +3,6 @@ import type {
   Departure,
   Destination,
   Itinerary,
-  ItineraryCategory,
   ItineraryDay,
   TripDifficulty,
 } from "@prisma/client";
@@ -13,13 +12,6 @@ import PackageCard, { type PackageCardMeta } from "./PackageCard";
 export type TripCardItinerary = Itinerary & {
   days: (ItineraryDay & { destination: Destination | null })[];
   departures: Departure[];
-};
-
-export const CATEGORY_LABEL: Record<ItineraryCategory, string> = {
-  TREKKING: "Trekking",
-  CULTURAL: "Cultural",
-  WILDLIFE: "Wildlife",
-  HONEYMOON: "Honeymoon",
 };
 
 export const DIFFICULTY_LABEL: Record<TripDifficulty, string> = {
@@ -39,9 +31,12 @@ export const DIFFICULTY_LABEL: Record<TripDifficulty, string> = {
  */
 export default function TripCard({
   itinerary,
+  categoryLabels,
   rating,
 }: {
   itinerary: TripCardItinerary;
+  /** key → name, from getCategoryLabels(). */
+  categoryLabels: Record<string, string>;
   rating?: { _avg: { rating: number | null }; _count: { rating: number } };
 }) {
   const locations = Array.from(
@@ -65,7 +60,7 @@ export default function TripCard({
       enquireHref={`/contact?subject=${encodeURIComponent(`Enquiry: ${itinerary.title}`)}`}
       imageUrl={itinerary.coverPhotoUrl}
       imageFallback={itinerary.title[0]}
-      categoryLabel={CATEGORY_LABEL[itinerary.category]}
+      categoryLabel={categoryLabels[itinerary.category] ?? itinerary.category}
       title={itinerary.title}
       subtitle={locations.join(" • ") || itinerary.summary}
       durationDays={itinerary.durationDays}

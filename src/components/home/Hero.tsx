@@ -24,6 +24,7 @@ type Destination = { id: string; name: string; slug: string };
  */
 export default function Hero({
   destinations,
+  categories,
   headline,
   subtitle,
   searchButton,
@@ -38,6 +39,7 @@ export default function Hero({
   posterUrl,
 }: {
   destinations: Destination[];
+  categories: { key: string; label: string }[];
   headline: string;
   subtitle: string;
   searchButton: string;
@@ -170,7 +172,7 @@ export default function Hero({
         )}
 
         <div className="mt-8 sm:mt-9">
-          <HeroSearchBar destinations={destinations} submitLabel={searchButton} prompt={searchPrompt} />
+          <HeroSearchBar destinations={destinations} categories={categories} submitLabel={searchButton} prompt={searchPrompt} />
         </div>
 
         <p className="mt-5 text-center text-[13px] text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.5)]">

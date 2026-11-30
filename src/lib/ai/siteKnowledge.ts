@@ -88,7 +88,7 @@ function packageToText(pkg: {
   const head = joinLines([
     pkg.summary,
     pkg.description,
-    `This is a ${pkg.category.toLowerCase()} trip lasting ${pkg.durationDays} days${
+    `This is a ${pkg.category.toLowerCase().replace(/_/g, " ")} trip lasting ${pkg.durationDays} days${
       nights > 0 ? ` and ${nights} nights` : ""
     }, at ${pkg.difficulty.toLowerCase()} activity level, priced from ${String(
       pkg.pricePerPerson

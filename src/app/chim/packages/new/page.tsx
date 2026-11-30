@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getCurrentRates } from "@/lib/fx";
+import { getCategories } from "@/lib/categories";
 import ItineraryForm from "@/components/admin/ItineraryForm";
 
 export default async function NewPackagePage() {
@@ -16,7 +17,7 @@ export default async function NewPackagePage() {
   return (
     <div>
       <h1 className="mb-6 text-2xl font-bold">New package</h1>
-      <ItineraryForm destinations={destinations} usdRate={(await getCurrentRates()).USD} />
+      <ItineraryForm destinations={destinations} categories={await getCategories()} usdRate={(await getCurrentRates()).USD} />
     </div>
   );
 }

@@ -13,7 +13,8 @@ import ItineraryAccordion, {
   type ItineraryDayView,
 } from "@/components/listing/ItineraryAccordion";
 import TripReviews, { type TripReview } from "@/components/listing/TripReviews";
-import TripCard, { CATEGORY_LABEL } from "@/components/listing/TripCard";
+import TripCard from "@/components/listing/TripCard";
+import { getCategoryLabels } from "@/lib/categories";
 import TripLodging, { type LodgingView } from "@/components/listing/TripLodging";
 import Money from "@/components/Money";
 import { companyFrom, getSiteContent } from "@/lib/content";
@@ -100,7 +101,7 @@ export default async function PackageDetailPage({
   const siteContent = await getSiteContent();
   const company = companyFrom(siteContent);
 
-  const [reviewRows, reviewStats, related] = await Promise.all([
+  const [reviewRows, reviewStats, related, categoryLabels] = await Promise.all([
     prisma.review.findMany({
       where: { targetType: "ITINERARY", targetId: itinerary.id, comment: { not: null } },
       orderBy: { createdAt: "desc" },
@@ -121,6 +122,7 @@ export default async function PackageDetailPage({
       },
       take: 24,
     }),
+    getCategoryLabels(),
   ]);
 
   // Same category first, so "more trips" reads as a shortlist rather than
@@ -399,7 +401,7 @@ export default async function PackageDetailPage({
       <TripPageHeader
         itineraryId={itinerary.id}
         title={itinerary.title}
-        categoryLabel={CATEGORY_LABEL[itinerary.category]}
+        categoryLabel={categoryLabels[itinerary.category] ?? itinerary.category}
         categoryHref={`/packages?category=${itinerary.category}`}
         imageUrl={itinerary.coverPhotoUrl}
         galleryHref={itinerary.photos.length > 0 ? "#gallery" : null}
@@ -636,7 +638,7 @@ export default async function PackageDetailPage({
             <h2 className="font-display text-2xl font-bold text-stone-900">More trips for you</h2>
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {moreTrips.map((trip) => (
-                <TripCard key={trip.id} itinerary={trip} />
+                <TripCard key={trip.id} itinerary={trip} categoryLabels={categoryLabels} />
               ))}
             </div>
             <div className="mt-10 text-center">

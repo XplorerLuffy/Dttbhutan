@@ -5,7 +5,8 @@ import { getSiteContent } from "@/lib/content";
 import ScrollReveal from "@/components/ScrollReveal";
 import ListingRow from "@/components/listing/ListingRow";
 import { FilterSidebar, FilterGroup } from "@/components/listing/FilterSidebar";
-import type { ItineraryCategory, TripDifficulty } from "@prisma/client";
+import type { TripDifficulty } from "@prisma/client";
+import { getCategories } from "@/lib/categories";
 import Money from "@/components/Money";
 
 import type { Metadata } from "next";
@@ -20,13 +21,6 @@ const DIFFICULTY_LABEL: Record<TripDifficulty, string> = {
   EASY: "Easy",
   MODERATE: "Moderate",
   CHALLENGING: "Challenging",
-};
-
-const CATEGORY_LABEL: Record<ItineraryCategory, string> = {
-  TREKKING: "Trekking",
-  CULTURAL: "Cultural",
-  WILDLIFE: "Wildlife",
-  HONEYMOON: "Honeymoon",
 };
 
 type SearchParams = {
@@ -52,7 +46,7 @@ export default async function PackagesPage({
   const { difficulty, maxPrice, destination, duration, category } = await searchParams;
   const durationRange = duration ? DURATION_BUCKETS[duration] : undefined;
 
-  const [itineraries, destinations] = await Promise.all([
+  const [itineraries, destinations, categories] = await Promise.all([
     prisma.itinerary.findMany({
       where: {
         status: "PUBLISHED",
@@ -60,12 +54,13 @@ export default async function PackagesPage({
         ...(maxPrice ? { pricePerPerson: { lte: Number(maxPrice) } } : {}),
         ...(destination ? { days: { some: { destination: { slug: destination } } } } : {}),
         ...(durationRange ? { durationDays: durationRange } : {}),
-        ...(category ? { category: category as ItineraryCategory } : {}),
+        ...(category ? { category } : {}),
       },
       orderBy: { pricePerPerson: "asc" },
       include: { days: { orderBy: { dayNumber: "asc" }, include: { destination: true } } },
     }),
     prisma.destination.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, slug: true } }),
+    getCategories(),
   ]);
   const content = await getSiteContent();
 
@@ -121,7 +116,7 @@ export default async function PackagesPage({
           <FilterGroup title="Category">
             <select name="category" defaultValue={category ?? ""} className="input">
               <option value="">Any category</option>
-              {Object.entries(CATEGORY_LABEL).map(([value, label]) => (
+              {categories.map(({ key: value, label }) => (
                 <option key={value} value={value}>
                   {label}
                 </option>

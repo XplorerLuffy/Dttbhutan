@@ -34,13 +34,6 @@ const DIFFICULTY_LABEL: Record<string, string> = {
   CHALLENGING: "Challenging",
 };
 
-const CATEGORY_LABEL: Record<string, string> = {
-  TREKKING: "Trekking",
-  CULTURAL: "Cultural",
-  WILDLIFE: "Wildlife",
-  HONEYMOON: "Honeymoon",
-};
-
 /**
  * pdfkit's built-in fonts encode WinAnsi only, and throw on anything
  * outside it. Editors paste curly quotes and dashes constantly, so map the
@@ -65,6 +58,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     prisma.itinerary.findUnique({
       where: { slug },
       include: {
+        tripCategory: { select: { label: true } },
         days: {
           orderBy: { dayNumber: "asc" },
           include: { destination: true, lodging: true },
@@ -86,6 +80,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   // The date the traveller picked when requesting it, if any. Matched against
   // this trip's own upcoming departures, so an edited or stale id simply
   // gives the general version.
+  const styleLabel = itinerary.tripCategory.label;
   const selected = itinerary.departures.find((d) => d.id === query.get("departure")) ?? null;
 
   // Formatted here rather than via formatCurrency, which wants a live rate
@@ -162,7 +157,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     selected
       ? ["Price", `${money(Number(selected.priceOverride ?? itinerary.pricePerPerson))} per person`]
       : ["From", `${money(Number(itinerary.pricePerPerson))} per person`],
-    ["Style", CATEGORY_LABEL[itinerary.category] ?? itinerary.category],
+    ["Style", styleLabel],
   ];
 
   const boxTop = doc.y;

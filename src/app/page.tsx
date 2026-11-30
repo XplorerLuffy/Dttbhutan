@@ -1,3 +1,4 @@
+import { getCategories } from "@/lib/categories";
 import { pageMetadata } from "@/lib/pageMeta";
 import Link from "next/link";
 import { startOfToday } from "date-fns";
@@ -44,7 +45,7 @@ function Container({ children, className = "" }: { children: React.ReactNode; cl
 }
 
 export default async function HomePage() {
-  const [destinations, publishedItineraries, approvedGuides, articles] = await Promise.all([
+  const [destinations, publishedItineraries, approvedGuides, articles, categories] = await Promise.all([
     prisma.destination.findMany({
       orderBy: { name: "asc" },
       select: { id: true, name: true, slug: true, region: true, description: true, photoUrl: true },
@@ -76,6 +77,7 @@ export default async function HomePage() {
       orderBy: { createdAt: "desc" },
       take: 3,
     }),
+    getCategories(),
   ]);
 
   const packageIds = publishedItineraries.map((p) => p.id);
@@ -162,11 +164,15 @@ export default async function HomePage() {
   // Grouped from the packages already in memory rather than another query.
   // A category with nothing published is dropped, so no card can lead to an
   // empty result page.
-  const collections: Collection[] = ["CULTURAL", "TREKKING", "WILDLIFE", "HONEYMOON"]
-    .map((category) => {
+  const categoryLabels = Object.fromEntries(categories.map((c) => [c.key, c.label]));
+  const collections: Collection[] = categories
+    .map(({ key: category, label }) => {
       const inCategory = publishedItineraries.filter((p) => p.category === category);
       return {
         category,
+        // Wording set under Site content wins; a category added since shows its own name.
+        title: content(`home.collections.${category}.title`).trim() || label,
+        subtitle: content(`home.collections.${category}.subtitle`).trim(),
         count: inCategory.length,
         fromPrice: Math.min(...inCategory.map((p) => Number(p.pricePerPerson))),
         fromPriceUsd: (() => {
@@ -184,6 +190,7 @@ export default async function HomePage() {
     <div>
       <Hero
         destinations={destinations}
+        categories={categories}
         headline={content("home.hero.headline")}
         subtitle={content("home.hero.subtitle")}
         searchButton={content("home.hero.searchButton")}
@@ -214,7 +221,7 @@ export default async function HomePage() {
           />
           <ScrollReveal className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {bestSellers.map((p) => (
-              <TripCard key={p.id} itinerary={p} rating={packageRatingById.get(p.id)} />
+              <TripCard key={p.id} itinerary={p} categoryLabels={categoryLabels} rating={packageRatingById.get(p.id)} />
             ))}
           </ScrollReveal>
         </Container>
@@ -238,7 +245,7 @@ export default async function HomePage() {
           />
           <ScrollReveal className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {featured.map((p) => (
-              <TripCard key={p.id} itinerary={p} rating={packageRatingById.get(p.id)} />
+              <TripCard key={p.id} itinerary={p} categoryLabels={categoryLabels} rating={packageRatingById.get(p.id)} />
             ))}
           </ScrollReveal>
           <div className="mt-12 text-center">
@@ -285,7 +292,7 @@ export default async function HomePage() {
           />
           <ScrollReveal className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {trendingTreks.map((p) => (
-              <TripCard key={p.id} itinerary={p} rating={packageRatingById.get(p.id)} />
+              <TripCard key={p.id} itinerary={p} categoryLabels={categoryLabels} rating={packageRatingById.get(p.id)} />
             ))}
           </ScrollReveal>
         </Container>

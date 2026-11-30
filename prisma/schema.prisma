@@ -389,11 +389,16 @@ enum TripDifficulty {
   CHALLENGING
 }
 
-enum ItineraryCategory {
-  TREKKING
-  CULTURAL
-  WILDLIFE
-  HONEYMOON
+/// A kind of trip ("Trekking", "Honeymoon"…), managed by the admin. `key` is what each package
+/// stores and what the site's links use (/packages?category=TREKKING); it never changes once made,
+/// while `label` can be renamed freely.
+model TripCategory {
+  id        String      @id @default(cuid())
+  key       String      @unique
+  label     String
+  position  Int         @default(0)
+  createdAt DateTime    @default(now())
+  itineraries Itinerary[]
 }
 
 model Itinerary {
@@ -411,7 +416,8 @@ model Itinerary {
   priceUsd       Decimal?          @db.Decimal(10, 2)
   maxGroupSize   Int?
   difficulty     TripDifficulty    @default(EASY)
-  category       ItineraryCategory @default(CULTURAL)
+  category       String            @default("CULTURAL")
+  tripCategory   TripCategory      @relation(fields: [category], references: [key], onUpdate: Cascade, onDelete: Restrict)
   status         ItineraryStatus   @default(DRAFT)
   coverPhotoUrl  String?
   includes       String[] // e.g. "Licensed guide", "All ground transport", "3-star hotels"

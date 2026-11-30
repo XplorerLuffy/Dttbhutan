@@ -26,21 +26,17 @@ const DURATIONS = [
   { value: "11+", label: "11+ days" },
 ];
 
-const CATEGORIES = [
-  { value: "CULTURAL", label: "Culture & Heritage" },
-  { value: "TREKKING", label: "Trekking & Adventure" },
-  { value: "WILDLIFE", label: "Wildlife & Nature" },
-  { value: "HONEYMOON", label: "Honeymoon & Retreats" },
-];
-
 const FIELD_LABELS = ["Destination", "Duration", "Travel Style"];
 
 export default function HeroSearchBar({
   destinations,
+  categories,
   submitLabel,
   prompt,
 }: {
   destinations: Destination[];
+  /** The admin-managed categories, in order. */
+  categories: { key: string; label: string }[];
   submitLabel: string;
   prompt: string;
 }) {
@@ -117,8 +113,8 @@ export default function HeroSearchBar({
         <Divider />
 
         <Field label="Travel Style" name="category" placeholder="Find your kind of journey" icon="mountain">
-          {CATEGORIES.map((c) => (
-            <option key={c.value} value={c.value}>
+          {categories.map((c) => (
+            <option key={c.key} value={c.key}>
               {c.label}
             </option>
           ))}

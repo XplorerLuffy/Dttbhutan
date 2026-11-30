@@ -85,6 +85,7 @@ export async function collectPackageCards(
     },
   });
 
+  const categoryName = Object.fromEntries((await prisma.tripCategory.findMany({ select: { key: true, label: true } })).map((c) => [c.key, c.label]));
   const haystack = reply.toLowerCase();
   const named = packages.filter((p) => haystack.includes(p.title.toLowerCase()));
   const chosen = named.length > 0 ? named : packages.length === 1 ? packages : [];
@@ -99,7 +100,7 @@ export async function collectPackageCards(
     // Decimal and never re-derives a price of its own.
     pricePerPersonBTN: Number(p.pricePerPerson),
     difficulty: p.difficulty,
-    category: p.category,
+    category: categoryName[p.category] ?? p.category,
     days: p.days.map((d) => ({
       dayNumber: d.dayNumber,
       title: d.title,

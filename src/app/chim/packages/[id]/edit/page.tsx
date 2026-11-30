@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getCurrentRates } from "@/lib/fx";
+import { getCategories } from "@/lib/categories";
 import ItineraryForm from "@/components/admin/ItineraryForm";
 
 export default async function EditPackagePage({
@@ -28,6 +29,7 @@ export default async function EditPackagePage({
   if (!itinerary) notFound();
 
   const usdRate = (await getCurrentRates()).USD;
+  const categories = await getCategories();
   const lodgingIndexById = new Map(itinerary.lodgings.map((l, i) => [l.id, i]));
 
   return (
@@ -35,6 +37,7 @@ export default async function EditPackagePage({
       <h1 className="mb-6 text-2xl font-bold">Edit package</h1>
       <ItineraryForm
         usdRate={usdRate}
+        categories={categories}
         destinations={destinations}
         initial={{
           id: itinerary.id,

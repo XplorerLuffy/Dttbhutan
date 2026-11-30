@@ -15,6 +15,7 @@ import QuickActions from "@/components/dashboard/QuickActions";
 import BookingProgress from "@/components/dashboard/BookingProgress";
 import { bookingTimeline, pickNextBooking } from "@/lib/nextAdventure";
 import { travelStats } from "@/lib/travelStats";
+import { getCategoryLabels } from "@/lib/categories";
 import { getSiteContent } from "@/lib/content";
 import { bhutanHour, greetingForHour } from "@/lib/greeting";
 import type { Prisma } from "@prisma/client";
@@ -86,7 +87,7 @@ export default async function TravelerDashboardPage() {
     _avg: { rating: true },
     _count: { _all: true },
   });
-  const CATEGORY: Record<string, string> = { TREKKING: "Trekking", CULTURAL: "Cultural Journey", WILDLIFE: "Wildlife", HONEYMOON: "Honeymoon" };
+  const CATEGORY = await getCategoryLabels();
   const savedCards: SavedTourCard[] = saved.map((s) => {
     const r = ratings.find((x) => x.targetId === s.itineraryId);
     const it = s.itinerary;

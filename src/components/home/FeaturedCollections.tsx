@@ -19,6 +19,8 @@ import type { SiteContent } from "@/lib/content";
 
 export type Collection = {
   category: string;
+  title: string;
+  subtitle: string;
   count: number;
   fromPrice: number;
   fromPriceUsd?: number | null;
@@ -70,7 +72,7 @@ export default function FeaturedCollections({
                 />
               ) : (
                 <PhotoPlaceholder
-                  label={content(`home.collections.${c.category}.title`)}
+                  label={c.title}
                   className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]"
                 />
               )}
@@ -87,7 +89,7 @@ export default function FeaturedCollections({
                 {content(`home.collections.${c.category}.title`)}
               </h3>
               <p className="mt-1 flex items-center gap-1.5 text-sm text-white/85">
-                {content(`home.collections.${c.category}.subtitle`)}
+                {c.subtitle}
                 <span aria-hidden className="transition-transform group-hover:translate-x-1">
                   ›
                 </span>
