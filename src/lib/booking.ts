@@ -8,7 +8,7 @@ import {
 import { bookFlight } from "@/lib/flights/aggregator";
 import { generateBookingReference } from "@/lib/reference";
 import { resolveDepartureBooking } from "@/lib/departureBooking";
-import { detailsMismatch } from "@/lib/travelerDetails";
+import { detailsMismatch, detailsParty } from "@/lib/bookingDetails";
 import type { z } from "zod";
 import type { bookingSchema } from "@/lib/validation";
 
@@ -88,7 +88,7 @@ export async function createBooking(travelerId: string, input: BookingInput) {
       const mismatch = detailsMismatch(input.details, input.travelers, input.rooms);
       if (mismatch) throw new BookingConflictError(mismatch);
     }
-    const roomCount = input.details?.rooms.length ?? input.rooms;
+    const roomCount = input.details ? detailsParty(input.details).rooms : input.rooms;
     // Rooms have no column of their own; the agency reads them in the notes.
     const notes = [roomCount ? `Rooms: ${roomCount}` : null, input.notes].filter(Boolean).join(". ") || undefined;
 

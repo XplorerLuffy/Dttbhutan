@@ -1,5 +1,6 @@
 import { PAYMENT_LABEL } from "@/lib/payment";
-import { roomOfTraveler, travelerDetailsSchema } from "@/lib/travelerDetails";
+import { roomOfTraveler } from "@/lib/travelerDetails";
+import { bookingDetailsSchema, isGuestDetails } from "@/lib/bookingDetails";
 
 const GENDER: Record<string, string> = { F: "Female", M: "Male", X: "Another" };
 
@@ -9,10 +10,41 @@ const GENDER: Record<string, string> = { F: "Female", M: "Male", X: "Another" };
  * is shown; a booking without details (older ones) shows nothing.
  */
 export default function TravelerDetailsCard({ details }: { details: unknown }) {
-  const parsed = travelerDetailsSchema.safeParse(details);
+  const parsed = bookingDetailsSchema.safeParse(details);
   if (!parsed.success) return null;
   const d = parsed.data;
   const roomFor = roomOfTraveler(d.rooms);
+
+  if (isGuestDetails(d)) {
+    return (
+      <div className="mt-4 border-t border-stone-100 pt-4">
+        <h4 className="text-sm font-semibold text-stone-900">Guests</h4>
+        <ul className="mt-2 space-y-2">
+          {d.guests.map((g, i) => (
+            <li key={i} className="rounded-lg bg-stone-50 px-3 py-2 text-sm">
+              <p className="font-medium text-stone-900">
+                {g.firstName} {g.lastName}
+                {i === 0 && <span className="ml-2 text-xs font-normal text-stone-500">Lead guest</span>}
+                <span className="ml-2 text-xs font-normal text-stone-500">Room {roomFor[i]}</span>
+              </p>
+              <p className="text-xs text-stone-600">
+                Born {g.dateOfBirth} · {g.gender === "F" ? "Female" : "Male"} · {g.email}
+              </p>
+              <p className="text-xs text-stone-600">
+                {[g.street, g.unit, g.city, g.state, g.zip, g.country].filter(Boolean).join(", ")}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <dl className="mt-3 space-y-1 text-sm">
+          <div className="flex gap-2">
+            <dt className="w-24 shrink-0 text-stone-500">Will pay by</dt>
+            <dd className="text-stone-900">{PAYMENT_LABEL[d.paymentMethod]}</dd>
+          </div>
+        </dl>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-4 border-t border-stone-100 pt-4">

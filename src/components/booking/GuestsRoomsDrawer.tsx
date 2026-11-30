@@ -6,23 +6,14 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { format, parseISO } from "date-fns";
 import Money from "@/components/Money";
-import TravelerForm from "@/components/booking/TravelerForm";
-import { bookDeparture } from "@/lib/bookDeparture";
-import { clearSaved, loadSaved, save } from "@/lib/bookingDraft";
-import { PAYMENT_LABEL, PAYMENT_METHODS, isPaymentMethod, type PaymentCopy } from "@/lib/payment";
-import {
-  blankDraft,
-  draftToDetails,
-  resizeTravelers,
-  validateDraft,
-  type TravelerDraft,
-} from "@/lib/travelerDetails";
+import { save } from "@/lib/bookingDraft";
 import {
   MAX_ADULTS_PER_ROOM,
   MAX_BEDS_PER_ROOM,
   MAX_ROOMS,
   canAddRoom,
   newRoom,
+  roomsToParam,
   totals,
   validateRooms,
   withAdults,
@@ -31,19 +22,14 @@ import {
 } from "@/lib/guestRooms";
 
 /**
- * Booking a scheduled departure, in three steps inside one panel that slides in
- * from the right (full screen on a phone), opened by "Book This Trip":
- *
- *   1. Guests & rooms   2. Traveler details   3. Payment
+ * Step 1 of booking a scheduled departure: "Select Guests & Rooms", in a panel that
+ * slides in from the right (full screen on a phone), opened by "Book This Trip".
+ * Continue takes the traveler to the booking page (guests, then payment), which
+ * lives at /packages/<slug>/book.
  *
  * The room list is owned by the page's DepartureList, so closing the panel and
- * opening it again keeps what was chosen; what has been typed is also kept in
- * this tab so a trip to the login page and back loses nothing.
- *
- * Payment: nothing is charged on the site. The traveler picks how they will pay
- * (bank transfer, mobile wallet or cash) and confirms; that creates a pending
- * booking, the agency confirms availability and the price by email, and the
- * traveler then pays the way they chose.
+ * opening it again keeps what was chosen. Booking needs an account, so a visitor
+ * is sent to log in before this panel opens (see DepartureList).
  */
 
 type Departure = { id: string; startDate: string; endDate: string; price: number };
@@ -58,19 +44,9 @@ type Props = {
   tripTitle: string;
   tripImage: string | null;
   slug: string;
-  itineraryId: string;
   departure: Departure;
   maxTravelers: number | null;
-  paymentCopy: PaymentCopy;
 };
-
-type Step = "rooms" | "travelers" | "payment";
-type Submit =
-  | { kind: "idle" }
-  | { kind: "sending" }
-  | { kind: "login" }
-  | { kind: "error"; message: string }
-  | { kind: "done"; id: string; reference: string };
 
 export default function GuestsRoomsDrawer({
   open,
@@ -81,25 +57,13 @@ export default function GuestsRoomsDrawer({
   tripTitle,
   tripImage,
   slug,
-  itineraryId,
   departure,
   maxTravelers,
-  paymentCopy,
 }: Props) {
   // `mounted` keeps the panel in the page long enough to slide out; `shown`
   // drives the slide itself.
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
-  const [step, setStep] = useState<Step>("rooms");
-  const [draft, setDraft] = useState<TravelerDraft>(
-    () => loadSaved(departure.id)?.draft ?? blankDraft(totals(rooms).travelers)
-  );
-  const [showErrors, setShowErrors] = useState(false);
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [submit, setSubmit] = useState<Submit>({ kind: "idle" });
-  const partySize = totals(rooms).travelers;
-  const done = submit.kind === "done";
-
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnFocusTo = useRef<HTMLElement | null>(null);
@@ -161,110 +125,22 @@ export default function GuestsRoomsDrawer({
     };
   }, [mounted, open, close]);
 
-  // Keep one row per adult as the party changes (typed rows are kept).
+  // Kept in this tab so a reload or a trip to the login page doesn't lose the rooms.
   useEffect(() => {
-    setDraft((d) => resizeTravelers(d, partySize));
-  }, [partySize]);
-
-  useEffect(() => {
-    if (!mounted || done) return;
-    save(departure.id, { rooms, draft });
-  }, [mounted, done, departure.id, rooms, draft]);
-
-  // Who is signed in, asked as soon as the drawer opens: a signed-in traveler's
-  // name and email fill in the first traveler, and a visitor is asked to log in
-  // right after choosing guests and rooms.
-  type Me = { signedIn?: boolean; name?: string; email?: string };
-  const applyMe = useCallback((me: Me) => {
-    setSignedIn(Boolean(me.signedIn));
-    if (!me.signedIn) return;
-    const [first = "", ...rest] = String(me.name ?? "").trim().split(/\s+/);
-    setDraft((d) => ({
-      ...d,
-      email: d.email || me.email || "",
-      travelers: d.travelers.map((t, i) =>
-        i === 0 && !t.firstName && !t.lastName ? { ...t, firstName: first, lastName: rest.join(" ") } : t
-      ),
-    }));
-  }, []);
-  const fetchMe = useCallback(
-    () =>
-      fetch("/api/auth/me", { cache: "no-store" })
-        .then((r) => r.json() as Promise<Me>)
-        .catch(() => ({ signedIn: undefined }) as Me),
-    []
-  );
-  useEffect(() => {
-    if (!mounted || signedIn !== null) return;
-    let live = true;
-    fetchMe().then((me) => {
-      if (live && me.signedIn !== undefined) applyMe(me);
-    });
-    return () => {
-      live = false;
-    };
-  }, [mounted, signedIn, fetchMe, applyMe]);
+    if (mounted) save(departure.id, { rooms });
+  }, [mounted, departure.id, rooms]);
 
   if (!mounted) return null;
 
   const { travelers, rooms: roomCount } = totals(rooms);
   const errors = validateRooms(rooms, maxTravelers);
   const valid = errors.length === 0;
-  const detailErrors = validateDraft(draft, rooms);
-  const method = isPaymentMethod(draft.paymentMethod) ? draft.paymentMethod : null;
-  const loginNext = encodeURIComponent(
-    `/packages/${slug}?departure=${departure.id}&adults=${travelers}&rooms=${roomCount}&book=1#dates`
-  );
-  // Logging in comes before this panel opens (see DepartureList), so the steps are these three.
-  const stepNumber = step === "rooms" ? 1 : step === "travelers" ? 2 : 3;
-  const totalSteps = 3;
-  const stepTitle = done
-    ? "Booking requested"
-    : step === "rooms"
-      ? "Select Guests & Rooms"
-      : step === "travelers"
-        ? "Traveler Details"
-        : "Payment";
 
   const update = (id: string, change: (r: Room) => Room) => onRooms(rooms.map((r) => (r.id === id ? change(r) : r)));
 
-  function goToPayment() {
-    setShowErrors(true);
-    if (Object.keys(detailErrors).length > 0) {
-      requestAnimationFrame(() => {
-        const first = panelRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
-        first?.scrollIntoView({ block: "center" });
-        first?.focus();
-      });
-      return;
-    }
-    setSubmit({ kind: "idle" });
-    setStep("payment");
-  }
-
-  /** Only if the session ends mid-booking: log in again; the drawer reopens with everything kept. */
-  function goToLogin() {
-    window.location.href = `/login?reason=booking&next=${loginNext}`;
-  }
-
-  async function confirmBooking() {
-    if (!method || submit.kind === "sending") return;
-    setSubmit({ kind: "sending" });
-    const result = await bookDeparture({
-      itineraryId,
-      departureId: departure.id,
-      startDate: departure.startDate,
-      travelers,
-      rooms: roomCount,
-      details: draftToDetails(draft, rooms),
-    });
-    if (result.kind === "ok") {
-      clearSaved(departure.id);
-      setSubmit({ kind: "done", id: result.id, reference: result.reference });
-    } else if (result.kind === "login") {
-      // The session ended before the final confirm: log in again and come back.
-      goToLogin();
-    } else setSubmit({ kind: "error", message: result.message });
+  function continueToBooking() {
+    onContinue(rooms);
+    window.location.href = `/packages/${slug}/book?departure=${departure.id}&rooms=${roomsToParam(rooms)}`;
   }
 
   const backButton = "shrink-0 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-50";
@@ -295,10 +171,10 @@ export default function GuestsRoomsDrawer({
         <div className="flex items-start justify-between gap-4 px-4 pb-1 pt-4">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold-700">
-              Booking &middot; {done ? "Done" : `Step ${stepNumber} of ${totalSteps}`}
+              Booking &middot; Step 1 of 3
             </p>
             <h2 id={titleId} className="mt-0.5 font-display text-xl font-bold text-brand-950">
-              {stepTitle}
+              Select Guests &amp; Rooms
             </h2>
           </div>
           <button
@@ -318,18 +194,7 @@ export default function GuestsRoomsDrawer({
             everywhere else while this panel is open, so without it the wheel
             does nothing and the panel can only be scrolled by dragging its bar. */}
         <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
-          {done && submit.kind === "done" ? (
-            <Confirmation
-              reference={submit.reference}
-              bookingId={submit.id}
-              method={method}
-              copy={paymentCopy}
-              tripTitle={tripTitle}
-              startDate={departure.startDate}
-              endDate={departure.endDate}
-              travelers={travelers}
-            />
-          ) : step === "rooms" ? (
+          {
             <>
               <p className="mt-1.5 text-xs leading-relaxed text-stone-800">
                 If you require more than {MAX_ROOMS} rooms or more than {MAX_BEDS_PER_ROOM} beds per room please{" "}
@@ -406,87 +271,26 @@ export default function GuestsRoomsDrawer({
                 pricePerPerson={departure.price}
               />
             </>
-          ) : step === "travelers" ? (
-            <TravelerForm
-              rooms={rooms}
-              draft={draft}
-              onDraft={setDraft}
-              errors={detailErrors}
-              showErrors={showErrors}
-            />
-          ) : (
-            <PaymentStep
-              draft={draft}
-              method={method}
-              onMethod={(m) => setDraft((d) => ({ ...d, paymentMethod: m }))}
-              copy={paymentCopy}
-              submit={submit}
-              loginNext={loginNext}
-              tripTitle={tripTitle}
-              tripImage={tripImage}
-              departure={departure}
-              travelers={travelers}
-              rooms={roomCount}
-            />
-          )}
+          }
         </div>
 
         <div className="border-t border-stone-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5">
-          {done ? (
-            <button type="button" onClick={close} className={nextButton}>
-              Close
-            </button>
-          ) : (
-            <>
-              {step === "rooms" && !valid && (
-                <ul role="alert" className="mb-2 space-y-0.5 text-xs text-red-700">
-                  {errors.map((e) => (
-                    <li key={e}>{e}</li>
-                  ))}
-                </ul>
-              )}
-              {step === "travelers" && showErrors && Object.keys(detailErrors).length > 0 && (
-                <p role="alert" className="mb-2 text-xs text-red-700">
-                  Please check the highlighted fields.
-                </p>
-              )}
-              {step === "payment" && !method && submit.kind === "idle" && (
-                <p className="mb-2 text-xs text-stone-600">Choose how you will pay to confirm your booking.</p>
-              )}
-              <div className="flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => (step === "rooms" ? close() : setStep(step === "payment" ? "travelers" : "rooms"))}
-                  disabled={submit.kind === "sending"}
-                  className={backButton}
-                >
-                  {step === "rooms" ? "Cancel" : "Back"}
-                </button>
-                {step === "payment" ? (
-                  <button type="button" onClick={() => confirmBooking()} disabled={!method || submit.kind === "sending"} className={nextButton}>
-                    {submit.kind === "sending" ? "Booking…" : "Confirm booking"}
-                    {submit.kind !== "sending" && <ArrowIcon />}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={step === "rooms" && !valid}
-                    onClick={() => {
-                      if (step === "rooms") {
-                        onContinue(rooms);
-                        setShowErrors(false);
-                        setStep("travelers");
-                      } else goToPayment();
-                    }}
-                    className={nextButton}
-                  >
-                    Continue
-                    <ArrowIcon />
-                  </button>
-                )}
-              </div>
-            </>
+          {!valid && (
+            <ul role="alert" className="mb-2 space-y-0.5 text-xs text-red-700">
+              {errors.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
           )}
+          <div className="flex gap-2.5">
+            <button type="button" onClick={close} className={backButton}>
+              Cancel
+            </button>
+            <button type="button" disabled={!valid} onClick={continueToBooking} className={nextButton}>
+              Continue
+              <ArrowIcon />
+            </button>
+          </div>
         </div>
       </div>
     </div>,
@@ -652,176 +456,6 @@ function TripSummary({
  * Step 3: how will you pay. Three plain choices with what happens next for
  * each (wording editable in the admin), then Confirm booking in the footer.
  */
-function PaymentStep({
-  draft,
-  method,
-  onMethod,
-  copy,
-  submit,
-  loginNext,
-  tripTitle,
-  tripImage,
-  departure,
-  travelers,
-  rooms,
-}: {
-  draft: TravelerDraft;
-  method: (typeof PAYMENT_METHODS)[number] | null;
-  onMethod: (m: (typeof PAYMENT_METHODS)[number]) => void;
-  copy: PaymentCopy;
-  submit: Submit;
-  loginNext: string;
-  tripTitle: string;
-  tripImage: string | null;
-  departure: Departure;
-  travelers: number;
-  rooms: number;
-}) {
-  return (
-    <div className="mt-2 space-y-2.5">
-      <TripSummary
-        compact
-        title={tripTitle}
-        image={tripImage}
-        startDate={departure.startDate}
-        endDate={departure.endDate}
-        travelers={travelers}
-        rooms={rooms}
-        pricePerPerson={departure.price}
-      />
-
-      <p className="text-[11px] leading-snug text-stone-700">
-        Booking for <strong className="text-stone-900">{draft.travelers[0]?.firstName} {draft.travelers[0]?.lastName}</strong>
-        {travelers > 1 ? ` and ${travelers - 1} other${travelers > 2 ? "s" : ""}` : ""} &middot; {draft.email}
-      </p>
-
-      <fieldset>
-        <legend className="text-sm font-bold text-brand-950">How would you like to pay?</legend>
-        <div className="mt-1.5 space-y-1.5">
-          {PAYMENT_METHODS.map((m) => {
-            const selected = method === m;
-            return (
-              <label
-                key={m}
-                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border-2 px-3 py-2 transition-colors ${
-                  selected ? "border-brand-800 bg-brand-50" : "border-stone-200 bg-white hover:bg-stone-50"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="payment-method"
-                  value={m}
-                  checked={selected}
-                  onChange={() => onMethod(m)}
-                  className="mt-0.5 h-4 w-4 shrink-0 text-brand-900"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-stone-900">{PAYMENT_LABEL[m]}</span>
-                  {/* On very short screens only the chosen method keeps its explanation, so the
-                      three choices and the buttons all stay in view. */}
-                  <span className={`block text-[11px] leading-snug text-stone-700 ${selected ? "" : "[@media(max-height:640px)]:hidden"}`}>
-                    {copy.methods[m]}
-                  </span>
-                </span>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <p className="text-[11px] leading-snug text-stone-700">{copy.intro}</p>
-
-      <div aria-live="polite" className="empty:hidden">
-        {submit.kind === "login" && (
-          <p className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-            Please{" "}
-            <Link href={`/login?next=${loginNext}`} className="font-semibold underline">
-              log in
-            </Link>{" "}
-            or{" "}
-            <Link href={`/register?next=${loginNext}`} className="font-semibold underline">
-              create a free account
-            </Link>{" "}
-            to confirm. Your rooms, details and payment choice are kept, and you&apos;ll come straight back.
-          </p>
-        )}
-        {submit.kind === "error" && <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{submit.message}</p>}
-      </div>
-    </div>
-  );
-}
-
-/** What the traveler sees once the booking is in. */
-function Confirmation({
-  reference,
-  bookingId,
-  method,
-  copy,
-  tripTitle,
-  startDate,
-  endDate,
-  travelers,
-}: {
-  reference: string;
-  bookingId: string;
-  method: (typeof PAYMENT_METHODS)[number] | null;
-  copy: PaymentCopy;
-  tripTitle: string;
-  startDate: string;
-  endDate: string;
-  travelers: number;
-}) {
-  return (
-    <div className="mt-3 space-y-3">
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center">
-        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-600 text-white">
-          <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m5 12.5 4.5 4.5L19 7.5" />
-          </svg>
-        </span>
-        <p className="mt-2 text-sm font-bold text-emerald-950">Thank you, your booking is requested</p>
-        <p className="mt-1 text-xs text-emerald-900">
-          Reference <strong className="font-mono text-sm">{reference}</strong>
-        </p>
-      </div>
-
-      <dl className="space-y-1 rounded-xl bg-stone-50 p-3 text-xs">
-        <div className="flex justify-between gap-3">
-          <dt className="text-stone-600">Trip</dt>
-          <dd className="text-right font-medium text-stone-900">{tripTitle}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-stone-600">Dates</dt>
-          <dd className="font-medium text-stone-900">{dateRangeLabel(startDate, endDate)}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-stone-600">Travelers</dt>
-          <dd className="font-medium text-stone-900">{travelers}</dd>
-        </div>
-        {method && (
-          <div className="flex justify-between gap-3">
-            <dt className="text-stone-600">Payment</dt>
-            <dd className="font-medium text-stone-900">{PAYMENT_LABEL[method]}</dd>
-          </div>
-        )}
-      </dl>
-
-      <div>
-        <h3 className="text-sm font-bold text-brand-950">What happens next</h3>
-        <p className="mt-1 text-xs leading-relaxed text-stone-800">{copy.next}</p>
-        {method && <p className="mt-1.5 text-xs leading-relaxed text-stone-700">{copy.methods[method]}</p>}
-      </div>
-
-      <Link
-        href={`/dashboard/bookings/${bookingId}`}
-        className="inline-block rounded-full border border-brand-800 px-4 py-2 text-sm font-semibold text-brand-900 transition-colors hover:bg-brand-50"
-      >
-        View it in My trips →
-      </Link>
-    </div>
-  );
-}
-
 const ICON = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 function BedIcon({ className = "h-5 w-5" }: { className?: string }) {

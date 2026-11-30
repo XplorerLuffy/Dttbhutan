@@ -1,5 +1,5 @@
 import { PAYMENT_LABEL } from "@/lib/payment";
-import { travelerDetailsSchema } from "@/lib/travelerDetails";
+import { bookingDetailsSchema, isGuestDetails } from "@/lib/bookingDetails";
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { agencyInbox, sendEmail, sendEmails, type EmailMessage } from "@/lib/email/send";
@@ -168,15 +168,22 @@ export async function notifyBookingCreated(bookingId: string): Promise<void> {
 
 /** The party entered when booking a departure, as rows for the agency's email. */
 function travelerRows(details: unknown): { label: string; value: string }[] {
-  const parsed = travelerDetailsSchema.safeParse(details);
+  const parsed = bookingDetailsSchema.safeParse(details);
   if (!parsed.success) return [];
   const d = parsed.data;
+  const roomRow = { label: "Rooms", value: d.rooms.map((r, i) => `Room ${i + 1}: ${r.adults} adult${r.adults === 1 ? "" : "s"}, ${r.beds} bed${r.beds === 1 ? "" : "s"}`).join("; ") };
+  if (isGuestDetails(d)) {
+    const rows = [
+      { label: "Guests", value: d.guests.map((g) => `${g.firstName} ${g.lastName} (${g.email})`).join("; ") },
+      roomRow,
+      { label: "Lead guest address", value: [d.guests[0].street, d.guests[0].unit, d.guests[0].city, d.guests[0].state, d.guests[0].zip, d.guests[0].country].filter(Boolean).join(", ") },
+      { label: "Will pay by", value: PAYMENT_LABEL[d.paymentMethod] },
+    ];
+    return rows;
+  }
   const rows = [
-    {
-      label: "Travelers",
-      value: d.travelers.map((t) => `${t.firstName} ${t.lastName} (${t.nationality})`).join("; "),
-    },
-    { label: "Rooms", value: d.rooms.map((r, i) => `Room ${i + 1}: ${r.adults} adult${r.adults === 1 ? "" : "s"}, ${r.beds} bed${r.beds === 1 ? "" : "s"}`).join("; ") },
+    { label: "Travelers", value: d.travelers.map((t) => `${t.firstName} ${t.lastName} (${t.nationality})`).join("; ") },
+    roomRow,
     { label: "Contact", value: `${d.contact.email} · ${d.contact.phone}` },
   ];
   if (d.paymentMethod) rows.push({ label: "Will pay by", value: PAYMENT_LABEL[d.paymentMethod] });

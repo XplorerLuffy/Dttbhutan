@@ -77,3 +77,18 @@ export function validateRooms(rooms: Room[], maxTravelers: number | null): strin
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, Math.trunc(Number.isFinite(n) ? n : min)));
 }
+
+/** "2.1,1.1" (adults.beds per room) back into rooms; null when it isn't a layout the panel could have made. */
+export function parseRoomsParam(raw: string | undefined): { adults: number; beds: number }[] | null {
+  if (!raw || raw.length > 40) return null;
+  const rooms = raw.split(",").map((part) => {
+    const m = /^(\d+)\.(\d+)$/.exec(part);
+    return m ? { adults: Number(m[1]), beds: Number(m[2]) } : null;
+  });
+  if (rooms.some((r) => r === null) || rooms.length < 1 || rooms.length > MAX_ROOMS) return null;
+  const ok = rooms as { adults: number; beds: number }[];
+  return ok.every((r) => r.adults >= 1 && r.adults <= MAX_ADULTS_PER_ROOM && r.beds >= 1 && r.beds <= Math.min(MAX_BEDS_PER_ROOM, r.adults)) ? ok : null;
+}
+
+/** The other way: rooms as "2.1,1.1" for the booking page's address. */
+export const roomsToParam = (rooms: { adults: number; beds: number }[]) => rooms.map((r) => `${r.adults}.${r.beds}`).join(",");
