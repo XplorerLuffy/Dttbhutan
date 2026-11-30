@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState } from "react";
 
 export default function LogoutButton({
   redirectTo = "/",
@@ -19,27 +18,27 @@ export default function LogoutButton({
   /** For when it sits in a menu: role="menuitem". */
   role?: string;
 } = {}) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [busy, setBusy] = useState(false);
+
+  async function logOut() {
+    setBusy(true);
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ realm }),
+      });
+    } catch {
+      // Logging out must never get stuck: carry on and reload; the server clears the cookies on any reply.
+    }
+    // A full page load, not an in-app navigation. The header asks who is signed in only when the
+    // page changes, and from the home page "/" to "/" nothing changes — so the menu kept showing the
+    // account and logging out looked like it did nothing. A reload starts clean everywhere.
+    window.location.assign(redirectTo);
+  }
 
   return (
-    <button
-      type="button"
-      role={role}
-      disabled={isPending}
-      onClick={() => {
-        startTransition(async () => {
-          await fetch("/api/auth/logout", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ realm }),
-          });
-          router.push(redirectTo);
-          router.refresh();
-        });
-      }}
-      className={className}
-    >
+    <button type="button" role={role} disabled={busy} onClick={logOut} className={className}>
       {label}
     </button>
   );
