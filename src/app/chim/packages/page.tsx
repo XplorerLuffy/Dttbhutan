@@ -83,7 +83,7 @@ export default async function AdminPackagesPage() {
                       {it.title} <span className={STATUS_BADGE[it.status] ?? "badge"}>{it.status}</span>
                     </p>
                     <p className="text-sm text-stone-500">
-                      {it.durationDays} days · Nu. {Number(it.pricePerPerson).toLocaleString()}/person{it.priceUsd !== null && <> (${Number(it.priceUsd).toLocaleString()} USD)</>} ·{" "}
+                      {it.durationDays} days · {it.priceUsd !== null ? <>${Number(it.priceUsd).toLocaleString()}/person</> : <>Nu. {Number(it.pricePerPerson).toLocaleString()}/person (set a USD price)</>} ·{" "}
                       {it._count.days} day{it._count.days === 1 ? "" : "s"} planned · {it._count.bookings} booking
                       {it._count.bookings === 1 ? "" : "s"}
                     </p>

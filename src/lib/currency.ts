@@ -57,3 +57,8 @@ export function formatCurrency(amountBTN: number, currency: CurrencyCode, rates:
 export function formatUsd(amount: number): string {
   return `$${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
+
+/** The Ngultrum price (whole Nu.) a USD price is charged as, at a given rate (Nu. per US dollar). */
+export function btnFromUsd(usd: number, btnPerUsd: number): number {
+  return Math.round(usd * btnPerUsd);
+}

@@ -104,6 +104,15 @@ export async function refreshRatesFromLiveSource(): Promise<{
     updated.push(currency);
   }
 
+  // Packages are priced in dollars; keep the Ngultrum price they are charged at in step
+  // with the new rate. (Bookings already made keep the price they were made at.)
+  if (updated.includes("USD")) {
+    const usd = await prisma.exchangeRate.findUnique({ where: { currency: "USD" } });
+    if (usd) {
+      await prisma.$executeRaw`UPDATE "Itinerary" SET "pricePerPerson" = ROUND("priceUsd" * ${Number(usd.btnPerUnit)}) WHERE "priceUsd" IS NOT NULL`;
+    }
+  }
+
   if (updated.length > 0) revalidateTag("exchange-rates");
 
   return { updated, failed };

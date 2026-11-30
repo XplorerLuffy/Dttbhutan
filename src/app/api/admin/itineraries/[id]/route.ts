@@ -4,6 +4,8 @@ import { requireRole, AuthError } from "@/lib/auth";
 import { itineraryAdminSchema } from "@/lib/validation";
 import { revalidateHomepage } from "@/lib/revalidate";
 import { writeItineraryDaysAndLodgings } from "@/lib/itinerary-write";
+import { getCurrentRates } from "@/lib/fx";
+import { btnFromUsd } from "@/lib/currency";
 
 export async function PATCH(
   req: NextRequest,
@@ -18,7 +20,9 @@ export async function PATCH(
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
     }
-    const { days, lodgings, photos, ...itinerary } = parsed.data;
+    const { days, lodgings, photos, ...fields } = parsed.data;
+    // Priced in dollars; bookings are charged in Ngultrum at today's rate.
+    const itinerary = { ...fields, pricePerPerson: btnFromUsd(fields.priceUsd, (await getCurrentRates()).USD) };
 
     const existing = await prisma.itinerary.findUnique({ where: { slug: itinerary.slug } });
     if (existing && existing.id !== id) {

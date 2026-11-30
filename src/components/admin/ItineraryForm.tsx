@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { btnFromUsd } from "@/lib/currency";
 import { useRouter } from "next/navigation";
 import ImageListUpload from "@/components/admin/ImageListUpload";
 import { apiErrorMessage } from "@/lib/apiError";
@@ -42,8 +43,7 @@ type InitialValues = {
   metaDescription: string;
   description: string;
   durationDays: number;
-  pricePerPerson: number;
-  /** Optional USD price; "" when not set. */
+  /** Price per person in US dollars; "" until entered. */
   priceUsd: number | "";
   maxGroupSize: number | "";
   difficulty: "EASY" | "MODERATE" | "CHALLENGING";
@@ -90,9 +90,12 @@ function splitList(value: string) {
 export default function ItineraryForm({
   destinations,
   initial,
+  usdRate,
 }: {
   destinations: { id: string; name: string }[];
   initial?: InitialValues;
+  /** Nu. per US dollar today, for the "about Nu. …" line under the price. */
+  usdRate: number;
 }) {
   const router = useRouter();
   const isEdit = Boolean(initial?.id);
@@ -103,7 +106,6 @@ export default function ItineraryForm({
   const [metaDescription, setMetaDescription] = useState(initial?.metaDescription ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [durationDays, setDurationDays] = useState(initial?.durationDays ?? 5);
-  const [pricePerPerson, setPricePerPerson] = useState(initial?.pricePerPerson ?? 0);
   const [priceUsd, setPriceUsd] = useState<number | "">(initial?.priceUsd ?? "");
   const [maxGroupSize, setMaxGroupSize] = useState<number | "">(initial?.maxGroupSize ?? "");
   const [difficulty, setDifficulty] = useState(initial?.difficulty ?? "EASY");
@@ -169,9 +171,7 @@ export default function ItineraryForm({
       metaDescription: metaDescription.trim() || null,
       description: description || undefined,
       durationDays,
-      pricePerPerson,
-      // null, not undefined: emptying the box has to clear the stored USD price.
-      priceUsd: priceUsd === "" ? null : priceUsd,
+      priceUsd: priceUsd === "" ? undefined : priceUsd,
       maxGroupSize: maxGroupSize === "" ? undefined : maxGroupSize,
       difficulty,
       category,
@@ -269,18 +269,7 @@ export default function ItineraryForm({
               className="input"
             />
           </Field>
-          <Field label="Price/person (BTN)">
-            <input
-              type="number"
-              min={1}
-              step="0.01"
-              value={pricePerPerson}
-              onChange={(e) => setPricePerPerson(Number(e.target.value))}
-              required
-              className="input"
-            />
-          </Field>
-          <Field label="Price/person (USD, optional)">
+          <Field label="Price/person (USD)">
             <input
               type="number"
               min={1}
@@ -288,10 +277,14 @@ export default function ItineraryForm({
               value={priceUsd}
               onChange={(e) => setPriceUsd(e.target.value === "" ? "" : Number(e.target.value))}
               placeholder="e.g. 1250"
+              required
               className="input"
             />
             <p className="mt-1 text-xs text-stone-500">
-              If set, visitors viewing prices in USD see exactly this. Leave empty to show the Nu. price converted at today&apos;s rate. Other currencies always convert from the Nu. price.
+              Enter the price in US dollars.
+              {priceUsd !== "" && priceUsd > 0 && (
+                <> Bookings are charged in Nu.: about Nu. {btnFromUsd(priceUsd, usdRate).toLocaleString("en-US")} at today&apos;s rate (Nu. {usdRate.toFixed(2)} per $1), updated as the rate moves.</>
+              )}
             </p>
           </Field>
           <Field label="Max group size (optional)">

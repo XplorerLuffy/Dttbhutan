@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getCurrentRates } from "@/lib/fx";
 import ItineraryForm from "@/components/admin/ItineraryForm";
 
 export default async function EditPackagePage({
@@ -26,12 +27,14 @@ export default async function EditPackagePage({
   ]);
   if (!itinerary) notFound();
 
+  const usdRate = (await getCurrentRates()).USD;
   const lodgingIndexById = new Map(itinerary.lodgings.map((l, i) => [l.id, i]));
 
   return (
     <div>
       <h1 className="mb-6 text-2xl font-bold">Edit package</h1>
       <ItineraryForm
+        usdRate={usdRate}
         destinations={destinations}
         initial={{
           id: itinerary.id,
@@ -41,8 +44,8 @@ export default async function EditPackagePage({
           metaDescription: itinerary.metaDescription ?? "",
           description: itinerary.description ?? "",
           durationDays: itinerary.durationDays,
-          pricePerPerson: Number(itinerary.pricePerPerson),
-          priceUsd: itinerary.priceUsd === null ? "" : Number(itinerary.priceUsd),
+          // Packages made before dollar pricing show today's dollar equivalent, to be saved as the price.
+          priceUsd: itinerary.priceUsd === null ? Math.round(Number(itinerary.pricePerPerson) / usdRate) : Number(itinerary.priceUsd),
           maxGroupSize: itinerary.maxGroupSize ?? "",
           difficulty: itinerary.difficulty,
           category: itinerary.category,

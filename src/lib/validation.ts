@@ -304,9 +304,9 @@ export const itineraryAdminSchema = z.object({
   metaDescription: z.string().trim().max(200).nullable().optional(),
   description: z.string().max(5000).optional(),
   durationDays: z.coerce.number().int().min(1).max(60),
-  pricePerPerson: z.coerce.number().positive(),
-  // Nullable for the same reason as the cover photo below: clearing the box has to send an explicit null.
-  priceUsd: z.number().positive().max(10_000_000).nullish(),
+  // The price is entered in US dollars. The Ngultrum price bookings are charged in is
+  // worked out from it on save (btnFromUsd), so it is not part of this input.
+  priceUsd: z.number({ message: "Enter the price in US dollars" }).positive("Enter the price in US dollars").max(10_000_000),
   maxGroupSize: z.coerce.number().int().positive().optional(),
   difficulty: z.enum(["EASY", "MODERATE", "CHALLENGING"]),
   category: z.enum(["TREKKING", "CULTURAL", "WILDLIFE", "HONEYMOON"]),
