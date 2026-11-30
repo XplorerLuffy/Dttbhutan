@@ -1,6 +1,6 @@
 export type CurrencyCode = "BTN" | "USD" | "AUD" | "INR" | "EUR" | "GBP";
 
-export const DEFAULT_CURRENCY: CurrencyCode = "BTN";
+export const DEFAULT_CURRENCY: CurrencyCode = "USD";
 
 /** How many BTN equal one unit of each currency, keyed by currency code. */
 export type RateMap = Record<CurrencyCode, number>;

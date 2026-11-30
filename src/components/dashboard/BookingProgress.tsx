@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Money from "@/components/Money";
 import type { TimelineStep } from "@/lib/nextAdventure";
 
 const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -28,6 +29,8 @@ export default function BookingProgress({ steps, href }: { steps: TimelineStep[]
                 <span className={`block text-sm font-semibold ${s.state === "upcoming" ? "text-stone-500" : "text-[#18334D]"}`}>{s.title}</span>
                 <span className="block text-xs text-stone-500">
                   {s.date ? `${fmt(s.date)} · ` : ""}
+                  {s.amount != null && <Money btn={s.amount} />}
+                  {s.amount != null && s.detail ? " · " : ""}
                   {s.detail}
                 </span>
               </span>

@@ -54,7 +54,8 @@ describe("bookingTimeline", () => {
   it("method chosen, unpaid: payment is the current step with the amount", () => {
     const t = bookingTimeline(base({ payment: pay("PENDING") }));
     assert.equal(t.map((x) => x.state).join(), "done,done,current,upcoming,upcoming");
-    assert.equal(t[2].detail, "Nu. 100,000 due");
+    assert.equal(t[2].detail, "due");
+    assert.equal(t[2].amount, 100000);
     assert.equal(t[2].actionable, true);
   });
   it("paid: three steps done, documents still upcoming", () => {

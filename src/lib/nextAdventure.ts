@@ -53,7 +53,8 @@ export function waitProgress(createdAt: Date, start: Date, now: Date = new Date(
 }
 
 export type StepState = "done" | "current" | "upcoming" | "problem";
-export type TimelineStep = { key: string; title: string; detail: string; state: StepState; date?: Date; actionable?: boolean };
+/** `amount` is in Ngultrum and shown in the visitor's currency by the card; `detail` is the words around it. */
+export type TimelineStep = { key: string; title: string; detail: string; amount?: number; state: StepState; date?: Date; actionable?: boolean };
 
 const METHOD: Record<string, string> = { BANK_TRANSFER: "bank transfer", MOBILE_WALLET: "mobile wallet", CASH: "cash" };
 
@@ -88,18 +89,18 @@ export function bookingTimeline(b: NextBooking): TimelineStep[] {
   });
 
   const amount = p?.amount ?? b.totalPrice;
-  const money = `Nu. ${Math.round(amount).toLocaleString("en-US")}`;
   if (paid) {
-    steps.push({ key: "payment", title: "Payment Received", detail: money, state: "done", date: p!.updatedAt });
+    steps.push({ key: "payment", title: "Payment Received", detail: "", amount, state: "done", date: p!.updatedAt });
   } else if (p?.status === "FAILED") {
-    steps.push({ key: "payment", title: "Payment Failed", detail: `${money} · please contact us`, state: "problem", actionable: true });
+    steps.push({ key: "payment", title: "Payment Failed", detail: "please contact us", amount, state: "problem", actionable: true });
   } else if (p?.status === "REFUNDED") {
-    steps.push({ key: "payment", title: "Payment Refunded", detail: money, state: "problem", date: p.updatedAt });
+    steps.push({ key: "payment", title: "Payment Refunded", detail: "", amount, state: "problem", date: p.updatedAt });
   } else {
     steps.push({
       key: "payment",
       title: "Complete Payment",
-      detail: `${money} due`,
+      detail: "due",
+      amount,
       state: confirmed && p ? "current" : "upcoming",
       actionable: confirmed && Boolean(p),
     });

@@ -1,4 +1,5 @@
 import { vehicleAlt } from "@/lib/metaDescriptions";
+import MaxPriceInput from "@/components/listing/MaxPriceInput";
 import { pageMetadata } from "@/lib/pageMeta";
 import { prisma } from "@/lib/prisma";
 import { getSiteContent } from "@/lib/content";
@@ -83,13 +84,7 @@ export default async function VehiclesSearchPage({
             />
           </FilterGroup>
           <FilterGroup title="Max price / day">
-            <input
-              name="maxPrice"
-              type="number"
-              placeholder="Nu. per day"
-              defaultValue={maxPrice ?? ""}
-              className="input"
-            />
+            <MaxPriceInput name="maxPrice" defaultBtn={maxPrice} unit="per day" />
           </FilterGroup>
           <button type="submit" className="btn-primary w-full">
             Show results

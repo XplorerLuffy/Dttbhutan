@@ -1,4 +1,5 @@
 import { pageMetadata } from "@/lib/pageMeta";
+import MaxPriceInput from "@/components/listing/MaxPriceInput";
 import { prisma } from "@/lib/prisma";
 import { getSiteContent } from "@/lib/content";
 import ScrollReveal from "@/components/ScrollReveal";
@@ -89,13 +90,7 @@ export default async function GuidesSearchPage({
             </select>
           </FilterGroup>
           <FilterGroup title="Max price / day">
-            <input
-              name="maxPrice"
-              type="number"
-              placeholder="Nu. per day"
-              defaultValue={maxPrice ?? ""}
-              className="input"
-            />
+            <MaxPriceInput name="maxPrice" defaultBtn={maxPrice} unit="per day" />
           </FilterGroup>
           <button type="submit" className="btn-primary w-full">
             Show results
