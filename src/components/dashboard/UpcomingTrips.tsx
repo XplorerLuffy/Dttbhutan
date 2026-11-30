@@ -1,5 +1,6 @@
 import Link from "next/link";
 import StatusBadge from "@/components/StatusBadge";
+import TripActionsMenu from "@/components/dashboard/TripActionsMenu";
 
 export type TripRow = {
   id: string;
@@ -46,15 +47,7 @@ function Row({ t }: { t: TripRow }) {
         <Link href={href} className="rounded-xl border border-[#B89550] px-4 py-2 text-sm font-semibold text-[#B89550] transition hover:bg-[#B89550] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18334D]">
           View Trip <span aria-hidden>→</span>
         </Link>
-        <details className="relative">
-          <summary aria-label={`More actions for ${t.title}`} className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B89550] [&::-webkit-details-marker]:hidden">
-            <span aria-hidden className="text-xl leading-none">⋮</span>
-          </summary>
-          <div className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-stone-200 bg-white py-1 text-sm shadow-lg">
-            <Link href={href} className="block px-4 py-2 text-stone-700 hover:bg-stone-50">View Booking</Link>
-            <Link href="/contact" className="block px-4 py-2 text-stone-700 hover:bg-stone-50">Contact Support</Link>
-          </div>
-        </details>
+        <TripActionsMenu bookingId={t.id} title={t.title} canCancel={t.status === "PENDING" || t.status === "CONFIRMED"} />
       </div>
     </li>
   );
