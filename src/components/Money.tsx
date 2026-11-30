@@ -14,13 +14,9 @@ export default function Money({ btn, usd, className }: { btn: number; usd?: numb
   const { currency, rates } = useCurrency();
 
   // A USD price the client set for this item: shown exactly, instead of converting.
-  if (currency === "USD" && usd != null) {
-    return (
-      <span className={className}>
-        {formatUsd(usd)}
-        <span className="ml-1 text-[0.75em] font-normal text-stone-400">({formatCurrency(btn, "BTN", rates)})</span>
-      </span>
-    );
+  // Viewing in USD shows dollars only: no Ngultrum figure beside it.
+  if (currency === "USD") {
+    return <span className={className}>{usd != null ? formatUsd(usd) : formatCurrency(btn, "USD", rates)}</span>;
   }
 
   // BTN and INR are pegged 1:1, so the parenthetical BTN reference below
