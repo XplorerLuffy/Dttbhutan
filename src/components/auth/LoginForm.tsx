@@ -63,7 +63,13 @@ export default function LoginForm({ admin = false }: { admin?: boolean }) {
       // Someone sent here from a trip's "Book Now" goes back to that trip, but
       // only a traveler: an operator or guide has a dashboard of their own.
       const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
-      router.push(next && data.role === "TRAVELER" ? next : dashboardPathForRole(data.role as Role));
+      if (next && data.role === "TRAVELER") {
+        // A full page load, not an in-app navigation: the trip page opens the booking
+        // panel from the address it loads with, which must already be the trip's.
+        window.location.assign(next);
+        return;
+      }
+      router.push(dashboardPathForRole(data.role as Role));
     }
     router.refresh();
   }

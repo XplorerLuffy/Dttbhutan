@@ -70,7 +70,12 @@ export default function RegisterPage() {
 
     // A traveler who came from a trip's "Book Now" returns to that trip.
     const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
-    router.push(role === "TRAVELER" && next ? next : (vendorRegisterPath[role] ?? "/dashboard"));
+    if (role === "TRAVELER" && next) {
+      // Full page load so the trip page opens the booking panel from its own address.
+      window.location.assign(next);
+      return;
+    }
+    router.push(vendorRegisterPath[role] ?? "/dashboard");
     router.refresh();
   }
 
