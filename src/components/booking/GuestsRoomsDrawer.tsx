@@ -97,7 +97,7 @@ export default function GuestsRoomsDrawer({
   const [showErrors, setShowErrors] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [resume, setResume] = useState<Step | null>(null);
-  const [sawLogin, setSawLogin] = useState(false);
+  const [account, setAccount] = useState<{ name: string; email: string } | null>(null);
   const [submit, setSubmit] = useState<Submit>({ kind: "idle" });
   const partySize = totals(rooms).travelers;
   const done = submit.kind === "done";
@@ -179,6 +179,7 @@ export default function GuestsRoomsDrawer({
   type Me = { signedIn?: boolean; name?: string; email?: string };
   const applyMe = useCallback((me: Me) => {
     setSignedIn(Boolean(me.signedIn));
+    setAccount(me.signedIn ? { name: String(me.name ?? ""), email: String(me.email ?? "") } : null);
     if (!me.signedIn) return;
     const [first = "", ...rest] = String(me.name ?? "").trim().split(/\s+/);
     setDraft((d) => ({
@@ -217,10 +218,9 @@ export default function GuestsRoomsDrawer({
   const loginNext = encodeURIComponent(
     `/packages/${slug}?departure=${departure.id}&adults=${travelers}&rooms=${roomCount}&book=1#dates`
   );
-  // A visitor logs in as step 2, right after guests and rooms (4 steps); a signed-in traveler has 3.
-  const withLogin = signedIn === false || step === "account" || sawLogin;
-  const stepNumber = step === "rooms" ? 1 : step === "account" ? 2 : step === "travelers" ? (withLogin ? 3 : 2) : withLogin ? 4 : 3;
-  const totalSteps = withLogin ? 4 : 3;
+  // Step 2 is always the account: a visitor logs in, a signed-in traveler confirms who they are.
+  const stepNumber = step === "rooms" ? 1 : step === "account" ? 2 : step === "travelers" ? 3 : 4;
+  const totalSteps = 4;
   const stepTitle = done
     ? "Booking requested"
     : step === "rooms"
@@ -229,7 +229,7 @@ export default function GuestsRoomsDrawer({
         ? "Traveler Details"
         : step === "payment"
           ? "Payment"
-          : "Log in to continue";
+          : signedIn ? "Your account" : "Log in to continue";
 
   const update = (id: string, change: (r: Room) => Room) => onRooms(rooms.map((r) => (r.id === id ? change(r) : r)));
 
@@ -419,16 +419,22 @@ export default function GuestsRoomsDrawer({
             />
           ) : step === "account" ? (
             <AccountStep
+              signedIn={signedIn}
+              account={account}
               email={draft.email}
               loginNext={loginNext}
               onLoggedIn={async () => {
                 const me = await fetchMe();
                 applyMe(me);
-                setSawLogin(true);
                 setSignedIn(true);
                 setSubmit({ kind: "idle" });
                 setStep(resume ?? "travelers");
                 setResume(null);
+              }}
+              onSwitch={async () => {
+                await fetch("/api/auth/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) }).catch(() => {});
+                setSignedIn(false);
+                setAccount(null);
               }}
             />
           ) : (
@@ -473,17 +479,24 @@ export default function GuestsRoomsDrawer({
               <div className="flex gap-2.5">
                 <button
                   type="button"
-                  onClick={() => (step === "rooms" ? close() : setStep(step === "payment" ? "travelers" : "rooms"))}
+                  onClick={() => (step === "rooms" ? close() : setStep(step === "payment" ? "travelers" : step === "travelers" ? "account" : "rooms"))}
                   disabled={submit.kind === "sending"}
                   className={backButton}
                 >
                   {step === "rooms" ? "Cancel" : "Back"}
                 </button>
                 {step === "account" ? (
-                  <button type="submit" form="drawer-login" className={nextButton}>
-                    Log in &amp; continue
-                    <ArrowIcon />
-                  </button>
+                  signedIn ? (
+                    <button type="button" onClick={() => { setSubmit({ kind: "idle" }); setStep(resume ?? "travelers"); setResume(null); }} className={nextButton}>
+                      Continue
+                      <ArrowIcon />
+                    </button>
+                  ) : (
+                    <button type="submit" form="drawer-login" disabled={signedIn === null} className={nextButton}>
+                      Log in &amp; continue
+                      <ArrowIcon />
+                    </button>
+                  )
                 ) : step === "payment" ? (
                   <button type="button" onClick={() => confirmBooking()} disabled={!method || submit.kind === "sending"} className={nextButton}>
                     {submit.kind === "sending" ? "Booking…" : "Confirm booking"}
@@ -497,8 +510,7 @@ export default function GuestsRoomsDrawer({
                       if (step === "rooms") {
                         onContinue(rooms);
                         setShowErrors(false);
-                        if (signedIn === false) setStep("account");
-                        else setStep("travelers");
+                        setStep("account");
                       } else goToPayment();
                     }}
                     className={nextButton}
@@ -780,13 +792,19 @@ function PaymentStep({
  * travelers only, so another kind of account is told why instead of continuing.
  */
 function AccountStep({
+  signedIn,
+  account,
   email,
   loginNext,
   onLoggedIn,
+  onSwitch,
 }: {
+  signedIn: boolean | null;
+  account: { name: string; email: string } | null;
   email: string;
   loginNext: string;
   onLoggedIn: () => void;
+  onSwitch: () => void;
 }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [show, setShow] = useState(false);
@@ -819,6 +837,24 @@ function AccountStep({
     onLoggedIn();
   }
 
+  if (signedIn === null) return <p className="mt-3 text-sm text-stone-600">Checking your account…</p>;
+  if (signedIn) {
+    return (
+      <div className="mt-2 space-y-3">
+        <div className="rounded-xl bg-brand-50 px-3 py-3">
+          <p className="text-sm font-bold text-brand-950">You&apos;re logged in</p>
+          <p className="mt-1 text-sm text-stone-800">
+            {account?.name && <strong>{account.name}</strong>}
+            {account?.name && account?.email ? " · " : ""}
+            {account?.email}
+          </p>
+        </div>
+        <button type="button" onClick={onSwitch} className="text-sm font-semibold text-brand-900 underline">
+          Use a different account
+        </button>
+      </div>
+    );
+  }
   return (
     <form id="drawer-login" onSubmit={login} className="mt-2 space-y-3">
       <div className="rounded-xl bg-brand-50 px-3 py-3">
