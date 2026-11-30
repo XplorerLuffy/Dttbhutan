@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { canMarkCompleted } from "@/lib/bookingStatus";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -118,7 +119,7 @@ export default async function GuideVendorDashboard() {
                       label="Confirm"
                     />
                   )}
-                  {b.status === "CONFIRMED" && (
+                  {b.status === "CONFIRMED" && canMarkCompleted(b.status, b.endDate) && (
                     <SetBookingStatusButton
                       bookingId={b.id}
                       status="COMPLETED"

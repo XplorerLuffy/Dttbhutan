@@ -1,4 +1,5 @@
 import TravelerDetailsCard from "@/components/booking/TravelerDetailsCard";
+import { canMarkCompleted } from "@/lib/bookingStatus";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
@@ -117,13 +118,16 @@ export default async function BookingDetailPage({
                   />
                 )}
                 {(isVendorOwner || isAdmin) &&
-                  booking.status === "CONFIRMED" && (
+                  booking.status === "CONFIRMED" &&
+                  (canMarkCompleted(booking.status, booking.endDate) ? (
                     <SetBookingStatusButton
                       bookingId={booking.id}
                       status="COMPLETED"
                       label="Mark completed"
                     />
-                  )}
+                  ) : (
+                    <p className="self-center text-xs text-stone-500">Can be marked completed after the tour ends.</p>
+                  ))}
                 {(isVendorOwner || isAdmin) &&
                   booking.status !== "CANCELLED" &&
                   booking.status !== "COMPLETED" && (
@@ -174,13 +178,17 @@ export default async function BookingDetailPage({
                   label="Confirm"
                 />
               )}
-              {(isVendorOwner || isAdmin) && booking.status === "CONFIRMED" && (
-                <SetBookingStatusButton
-                  bookingId={booking.id}
-                  status="COMPLETED"
-                  label="Mark completed"
-                />
-              )}
+              {(isVendorOwner || isAdmin) &&
+                booking.status === "CONFIRMED" &&
+                (canMarkCompleted(booking.status, booking.endDate) ? (
+                  <SetBookingStatusButton
+                    bookingId={booking.id}
+                    status="COMPLETED"
+                    label="Mark completed"
+                  />
+                ) : (
+                  <p className="self-center text-xs text-stone-500">Can be marked completed after the tour ends.</p>
+                ))}
               {(isVendorOwner || isAdmin) &&
                 booking.status !== "CANCELLED" &&
                 booking.status !== "COMPLETED" && (

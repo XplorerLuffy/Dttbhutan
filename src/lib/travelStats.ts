@@ -18,9 +18,10 @@ export function travelStats(bookings: BookingLike[], now: Date = new Date(), sav
   const live = bookings.filter((b) => b.status !== "CANCELLED");
   return {
     total: live.length,
-    upcoming: live.filter((b) => b.status === "CONFIRMED" && b.endDate.getTime() >= now.getTime()).length,
+    upcoming: live.filter((b) => (b.status === "CONFIRMED" || b.status === "COMPLETED") && b.endDate.getTime() >= now.getTime()).length,
     completed: live.filter(
-      (b) => b.status === "COMPLETED" || (b.status === "CONFIRMED" && b.endDate.getTime() < now.getTime())
+      // Only once the tour is over, even if it was marked completed early.
+      (b) => (b.status === "COMPLETED" || b.status === "CONFIRMED") && b.endDate.getTime() < now.getTime()
     ).length,
     saved,
   };

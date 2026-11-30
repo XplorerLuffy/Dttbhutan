@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notifyBookingStatusChanged } from "@/lib/email/notify";
 import { z } from "zod";
+import { canMarkCompleted, completeTooEarlyMessage } from "@/lib/bookingStatus";
 
 const patchSchema = z.object({
   status: z.enum(["CONFIRMED", "CANCELLED", "COMPLETED"]),
@@ -53,6 +54,16 @@ export async function PATCH(
       { error: "Travelers can only cancel a booking" },
       { status: 403 }
     );
+  }
+
+  // A tour is completed once it is over, not before: no one, admin included, can finish it early.
+  if (parsed.data.status === "COMPLETED") {
+    if (booking.status !== "CONFIRMED") {
+      return NextResponse.json({ error: "Only a confirmed booking can be marked completed." }, { status: 409 });
+    }
+    if (!canMarkCompleted(booking.status, booking.endDate)) {
+      return NextResponse.json({ error: completeTooEarlyMessage(booking.endDate) }, { status: 409 });
+    }
   }
 
   const updated = await prisma.booking.update({
