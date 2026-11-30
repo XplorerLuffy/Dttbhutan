@@ -59,8 +59,7 @@ export default function NavAccount({ variant = "desktop", onNavigate }: { varian
 /**
  * Desktop: a heart (the wishlist) and a pill holding an avatar and a hamburger
  * that opens a small menu. Signed out it offers Log in and Create an account.
- * Items for pages that don't exist yet (Profile & Settings) are shown as
- * "Coming soon" rather than linking to nothing.
+ * Help opens the FAQ, which links on to Contact.
  */
 function DesktopMenu({ me }: { me: Me }) {
   const [open, setOpen] = useState(false);
@@ -135,11 +134,11 @@ function DesktopMenu({ me }: { me: Me }) {
                   {traveler ? "My Trips" : "My Dashboard"}
                 </Link>
                 {traveler && (
-                  <span role="menuitem" aria-disabled="true" className="flex w-full items-center justify-between gap-2 whitespace-nowrap px-5 py-2.5 text-[15px] text-stone-400">
-                    Profile &amp; Settings <span className="text-[11px]">Coming soon</span>
-                  </span>
+                  <Link role="menuitem" href="/dashboard/profile" className={item}>
+                    Profile &amp; Settings
+                  </Link>
                 )}
-                <Link role="menuitem" href="/contact" className={item}>
+                <Link role="menuitem" href="/faq" className={item}>
                   Help
                 </Link>
                 <LogoutButton role="menuitem" label="Log Out" className={item} />
@@ -152,7 +151,7 @@ function DesktopMenu({ me }: { me: Me }) {
                 <Link role="menuitem" href="/register" className={item}>
                   Create an Account
                 </Link>
-                <Link role="menuitem" href="/contact" className={item}>
+                <Link role="menuitem" href="/faq" className={item}>
                   Help
                 </Link>
               </>

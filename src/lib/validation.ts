@@ -59,6 +59,29 @@ export const adminAccountSchema = z
     path: ["newPassword"],
   });
 
+/** A traveler editing their own name and phone from Profile & Settings. */
+export const travelerProfileSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name").max(100, "That name is too long"),
+  // Blank clears it. Loose on purpose: numbers come with country codes, spaces and dashes.
+  phone: z
+    .string()
+    .trim()
+    .max(30, "That phone number is too long")
+    .regex(/^[\d+()\s.-]*$/, "Use digits, spaces and + ( ) - only")
+    .optional()
+    .default(""),
+});
+
+/** A signed-in person changing their password; the current one is the gate. */
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password"),
+    newPassword: strongPasswordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, { message: "The two new passwords do not match", path: ["confirmPassword"] })
+  .refine((d) => d.newPassword !== d.currentPassword, { message: "The new password is the same as the current one", path: ["newPassword"] });
+
 export const guideProfileSchema = z.object({
   licenseNumber: z.string().min(3).max(50),
   languages: z.array(z.string().min(1)).min(1),

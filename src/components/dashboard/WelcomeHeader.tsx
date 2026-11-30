@@ -19,9 +19,7 @@ import { greetingForHour, initialsOf } from "@/lib/greeting";
  * `unreadCount` is above zero (nothing passes one yet) and opens a panel that
  * says there is nothing new.
  *
- * The account menu lists what the traveler can reach today. "My Profile" and
- * "Account Settings" have no pages yet and are shown as coming soon rather
- * than linking nowhere.
+ * The account menu lists what the traveler can reach: Profile & Settings, My Trips, Sign Out.
  */
 export default function WelcomeHeader({
   name,
@@ -191,7 +189,6 @@ function AccountMenu({ name, avatarUrl }: { name: string; avatarUrl?: string | n
 
   const row =
     "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-stone-800 transition-colors hover:bg-stone-100 focus-visible:bg-stone-100 focus-visible:outline-none";
-  const soon = "flex w-full cursor-not-allowed items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-stone-400";
 
   return (
     <div ref={wrapRef} className="relative">
@@ -233,16 +230,9 @@ function AccountMenu({ name, avatarUrl }: { name: string; avatarUrl?: string | n
           <p className="truncate px-3 pb-1.5 pt-2 text-xs font-semibold text-stone-500">{name}</p>
           <ul ref={menuRef} id={menuId} role="menu" aria-label="Account" onKeyDown={onMenuKey}>
             <li role="none">
-              <span role="menuitem" aria-disabled="true" className={soon}>
-                My Profile
-                <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-500">Coming soon</span>
-              </span>
-            </li>
-            <li role="none">
-              <span role="menuitem" aria-disabled="true" className={soon}>
-                Account Settings
-                <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-500">Coming soon</span>
-              </span>
+              <Link href="/dashboard/profile" role="menuitem" onClick={() => close(false)} className={row}>
+                Profile &amp; Settings
+              </Link>
             </li>
             <li role="none">
               <Link href="/dashboard" role="menuitem" onClick={() => close(false)} className={row}>
