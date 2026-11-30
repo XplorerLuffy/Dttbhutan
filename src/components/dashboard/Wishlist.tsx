@@ -45,7 +45,7 @@ export default function Wishlist({ initial }: { initial: SavedTourCard[] }) {
   }
 
   return (
-    <section aria-labelledby="wishlist-title" className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
+    <section id="wishlist" aria-labelledby="wishlist-title" className="scroll-mt-24 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
       <h2 id="wishlist-title" className="font-display text-xl font-bold text-[#18334D]">Your Wishlist</h2>
       <p className="mb-4 mt-0.5 text-sm text-stone-500">The adventures you&apos;ve been dreaming about.</p>
       {error && (
