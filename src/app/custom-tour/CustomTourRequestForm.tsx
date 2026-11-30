@@ -33,6 +33,8 @@ function nightsOrDays(start: string, end: string) {
   return Math.max(1, Math.round(ms / (1000 * 60 * 60 * 24)));
 }
 
+const DRAFT_KEY = "dtt-custom-tour-draft";
+
 export default function CustomTourRequestForm({
   destinations,
   preselectedDestinationId,
@@ -65,6 +67,28 @@ export default function CustomTourRequestForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const messageRef = useRef<HTMLDivElement>(null);
+
+  // A visitor who is not logged in is sent to log in when they press Send. Their
+  // answers are kept in this tab (not sent anywhere) and put back on return.
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      window.sessionStorage.removeItem(DRAFT_KEY);
+      const d = JSON.parse(raw);
+      if (Array.isArray(d.destinations)) setSelectedDestinations(new Set(d.destinations.filter((x: unknown) => typeof x === "string")));
+      if (typeof d.startDate === "string") setStartDate(d.startDate);
+      if (typeof d.endDate === "string") setEndDate(d.endDate);
+      if (Number.isInteger(d.travelers) && d.travelers > 0) setTravelers(d.travelers);
+      if (typeof d.budgetPerPerson === "string") setBudgetPerPerson(d.budgetPerPerson);
+      if (typeof d.notes === "string") setNotes(d.notes);
+      if (typeof d.guideId === "string") setGuideId(d.guideId);
+      if (typeof d.roomTypeId === "string") setRoomTypeId(d.roomTypeId);
+      if (typeof d.vehicleId === "string") setVehicleId(d.vehicleId);
+    } catch {
+      /* no saved draft, or storage is blocked: start with a blank form */
+    }
+  }, []);
 
   function toggleDestination(id: string) {
     setSelectedDestinations((prev) => {
@@ -169,7 +193,18 @@ export default function CustomTourRequestForm({
     setIsSubmitting(false);
 
     if (res.status === 401) {
-      setNeedsLogin(true);
+      try {
+        window.sessionStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({
+            destinations: Array.from(selectedDestinations),
+            startDate, endDate, travelers, budgetPerPerson, notes, guideId, roomTypeId, vehicleId,
+          })
+        );
+      } catch {
+        /* storage blocked: they will have to re-enter after logging in */
+      }
+      window.location.href = `/login?next=${encodeURIComponent("/custom-tour")}&reason=custom-tour`;
       return;
     }
     if (!res.ok) {

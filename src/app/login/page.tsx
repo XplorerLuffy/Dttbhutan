@@ -4,17 +4,18 @@ import LoginForm from "@/components/auth/LoginForm";
 
 export default function LoginPage() {
   return (
-    <AuthLayout>
-      <h1 className="mb-6 text-center text-2xl font-bold">Log in</h1>
+    <AuthLayout variant="welcome">
+      <h1 className="text-center font-display text-3xl font-bold text-[#18334D]">Welcome!</h1>
+      <p className="mb-6 mt-1 text-center text-sm text-stone-600">Log in to your DTT Bhutan account</p>
 
       <LoginForm />
 
-      <p className="mt-4 text-center text-sm text-stone-600">
-        Don&apos;t have an account?{" "}
-        <CarryNextLink href="/register" className="text-brand-700 hover:underline">
-          Sign up
+      <div className="mt-6 border-t border-stone-200 pt-5 text-center text-sm text-stone-700">
+        New to DTT Bhutan?{" "}
+        <CarryNextLink href="/register" className="font-semibold text-[#18334D] underline">
+          Create an account
         </CarryNextLink>
-      </p>
+      </div>
     </AuthLayout>
   );
 }

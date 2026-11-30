@@ -75,7 +75,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout variant="welcome">
       <h1 className="mb-1 text-center text-2xl font-bold">Create your account</h1>
       <p className="mb-6 text-center text-sm text-stone-600">
         Hotels and transport operators go through an admin approval step before their

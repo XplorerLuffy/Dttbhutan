@@ -64,7 +64,7 @@ type Props = {
   paymentCopy: PaymentCopy;
 };
 
-type Step = "rooms" | "travelers" | "payment";
+type Step = "rooms" | "travelers" | "payment" | "account";
 type Submit =
   | { kind: "idle" }
   | { kind: "sending" }
@@ -207,14 +207,18 @@ export default function GuestsRoomsDrawer({
   const loginNext = encodeURIComponent(
     `/packages/${slug}?departure=${departure.id}&adults=${travelers}&rooms=${roomCount}&book=1#dates`
   );
-  const stepNumber = step === "rooms" ? 1 : step === "travelers" ? 2 : 3;
+  const stepNumber = step === "rooms" ? 1 : step === "travelers" ? 2 : step === "payment" ? 3 : 4;
+  // A signed-in traveler books after payment (3 steps); a visitor logs in as a 4th.
+  const totalSteps = signedIn === false || step === "account" ? 4 : 3;
   const stepTitle = done
     ? "Booking requested"
     : step === "rooms"
       ? "Select Guests & Rooms"
       : step === "travelers"
         ? "Traveler Details"
-        : "Payment";
+        : step === "payment"
+          ? "Payment"
+          : "Log in to confirm";
 
   const update = (id: string, change: (r: Room) => Room) => onRooms(rooms.map((r) => (r.id === id ? change(r) : r)));
 
@@ -232,8 +236,14 @@ export default function GuestsRoomsDrawer({
     setStep("payment");
   }
 
-  async function confirmBooking() {
+  async function confirmBooking(known?: boolean) {
     if (!method || submit.kind === "sending") return;
+    // Not signed in: nothing is sent yet. Step 4 is the log-in, then it books.
+    if (known === undefined && signedIn === false) {
+      setSubmit({ kind: "idle" });
+      setStep("account");
+      return;
+    }
     setSubmit({ kind: "sending" });
     const result = await bookDeparture({
       itineraryId,
@@ -246,8 +256,11 @@ export default function GuestsRoomsDrawer({
     if (result.kind === "ok") {
       clearSaved(departure.id);
       setSubmit({ kind: "done", id: result.id, reference: result.reference });
-    } else if (result.kind === "login") setSubmit({ kind: "login" });
-    else setSubmit({ kind: "error", message: result.message });
+    } else if (result.kind === "login") {
+      setSignedIn(false);
+      setSubmit({ kind: "idle" });
+      setStep("account");
+    } else setSubmit({ kind: "error", message: result.message });
   }
 
   const backButton = "shrink-0 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-50";
@@ -278,7 +291,7 @@ export default function GuestsRoomsDrawer({
         <div className="flex items-start justify-between gap-4 px-4 pb-1 pt-4">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold-700">
-              Booking &middot; {done ? "Done" : `Step ${stepNumber} of 3`}
+              Booking &middot; {done ? "Done" : `Step ${stepNumber} of ${totalSteps}`}
             </p>
             <h2 id={titleId} className="mt-0.5 font-display text-xl font-bold text-brand-950">
               {stepTitle}
@@ -397,7 +410,17 @@ export default function GuestsRoomsDrawer({
               errors={detailErrors}
               showErrors={showErrors}
               signedIn={signedIn}
+            />
+          ) : step === "account" ? (
+            <AccountStep
+              email={draft.email}
               loginNext={loginNext}
+              sending={submit.kind === "sending"}
+              error={submit.kind === "error" ? submit.message : null}
+              onLoggedIn={() => {
+                setSignedIn(true);
+                void confirmBooking(true);
+              }}
             />
           ) : (
             <PaymentStep
@@ -441,14 +464,19 @@ export default function GuestsRoomsDrawer({
               <div className="flex gap-2.5">
                 <button
                   type="button"
-                  onClick={() => (step === "rooms" ? close() : setStep(step === "payment" ? "travelers" : "rooms"))}
+                  onClick={() => (step === "rooms" ? close() : setStep(step === "account" ? "payment" : step === "payment" ? "travelers" : "rooms"))}
                   disabled={submit.kind === "sending"}
                   className={backButton}
                 >
                   {step === "rooms" ? "Cancel" : "Back"}
                 </button>
-                {step === "payment" ? (
-                  <button type="button" onClick={confirmBooking} disabled={!method || submit.kind === "sending"} className={nextButton}>
+                {step === "account" ? (
+                  <button type="submit" form="drawer-login" disabled={submit.kind === "sending"} className={nextButton}>
+                    {submit.kind === "sending" ? "Booking…" : "Log in & confirm booking"}
+                    {submit.kind !== "sending" && <ArrowIcon />}
+                  </button>
+                ) : step === "payment" ? (
+                  <button type="button" onClick={() => confirmBooking()} disabled={!method || submit.kind === "sending"} className={nextButton}>
                     {submit.kind === "sending" ? "Booking…" : "Confirm booking"}
                     {submit.kind !== "sending" && <ArrowIcon />}
                   </button>
@@ -733,6 +761,90 @@ function PaymentStep({
         {submit.kind === "error" && <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{submit.message}</p>}
       </div>
     </div>
+  );
+}
+
+/**
+ * Step 4 for a visitor: log in right here, then the booking is sent. Everything
+ * entered so far is still in the drawer, so nothing is lost. Booking is for
+ * travelers only, so another kind of account is told why instead of continuing.
+ */
+function AccountStep({
+  email,
+  loginNext,
+  sending,
+  error,
+  onLoggedIn,
+}: {
+  email: string;
+  loginNext: string;
+  sending: boolean;
+  error: string | null;
+  onLoggedIn: () => void;
+}) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const input =
+    "w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm outline-none focus:border-brand-800 focus:ring-2 focus:ring-brand-800/20";
+
+  async function login(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy || sending) return;
+    setProblem(null);
+    setBusy(true);
+    const f = new FormData(e.currentTarget);
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: f.get("email"), password: f.get("password"), realm: "public" }),
+    }).catch(() => null);
+    setBusy(false);
+    if (!res || !res.ok) {
+      const data = res ? await res.json().catch(() => ({})) : {};
+      setProblem(typeof data.error === "string" ? data.error : res ? "Login failed" : "Couldn't reach the server. Please try again.");
+      return;
+    }
+    const me = (await res.json().catch(() => ({}))) as { role?: string };
+    if (me.role !== "TRAVELER") {
+      setProblem("Booking needs a traveler account. Please log in with your traveler account, or create one.");
+      return;
+    }
+    onLoggedIn();
+  }
+
+  return (
+    <form id="drawer-login" onSubmit={login} className="mt-2 space-y-3">
+      <div className="rounded-xl bg-brand-50 px-3 py-3">
+        <p className="text-sm font-bold text-brand-950">One last step</p>
+        <p className="mt-0.5 text-xs leading-snug text-stone-700">
+          Log in to confirm your booking. Your rooms, traveler details and payment choice are kept.
+        </p>
+      </div>
+      <div>
+        <label htmlFor="drawer-email" className="mb-1 block text-xs font-semibold text-stone-600">Email</label>
+        <input id="drawer-email" name="email" type="email" required autoComplete="username" defaultValue={email} className={input} />
+      </div>
+      <div>
+        <label htmlFor="drawer-password" className="mb-1 block text-xs font-semibold text-stone-600">Password</label>
+        <div className="relative">
+          <input id="drawer-password" name="password" type={show ? "text" : "password"} required autoComplete="current-password" className={`${input} pr-16`} />
+          <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-semibold text-brand-900 hover:bg-stone-100">
+            {show ? "Hide" : "Show"}
+          </button>
+        </div>
+      </div>
+      <div aria-live="polite" className="empty:hidden">
+        {(problem || error) && <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{problem ?? error}</p>}
+      </div>
+      <p className="border-t border-stone-200 pt-3 text-center text-sm text-stone-700">
+        New here?{" "}
+        <Link href={`/register?next=${loginNext}`} className="font-semibold text-brand-900 underline">
+          Create an account
+        </Link>
+        <span className="block text-[11px] text-stone-500">Your booking details are kept, and you&apos;ll come straight back.</span>
+      </p>
+    </form>
   );
 }
 

@@ -50,7 +50,6 @@ export default function TravelerForm({
   errors,
   showErrors,
   signedIn,
-  loginNext,
 }: {
   rooms: Room[];
   draft: TravelerDraft;
@@ -58,7 +57,6 @@ export default function TravelerForm({
   errors: Record<string, string>;
   showErrors: boolean;
   signedIn: boolean | null;
-  loginNext: string;
 }) {
   const uid = useId();
   const roomFor = roomOfTraveler(rooms);
@@ -82,16 +80,8 @@ export default function TravelerForm({
       </p>
 
       {signedIn === false && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          You&apos;ll need an account to book.{" "}
-          <Link href={`/login?next=${loginNext}`} className="font-semibold underline">
-            Log in
-          </Link>{" "}
-          or{" "}
-          <Link href={`/register?next=${loginNext}`} className="font-semibold underline">
-            create a free account
-          </Link>
-          . What you&apos;ve entered here is kept, and you&apos;ll come straight back.
+        <p className="rounded-lg bg-brand-50 px-3 py-2 text-xs text-stone-700">
+          Fill this in now. You&apos;ll log in or create an account as the last step, after payment.
         </p>
       )}
 
