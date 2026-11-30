@@ -216,7 +216,7 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
                                   <Field id={`g${i}-state`} text="State/Province" error={e(`guests.${i}.state`)}>
                                     <input id={`g${i}-state`} className={cls(e(`guests.${i}.state`))} placeholder="State/Province" autoComplete={i === 0 ? "address-level1" : "off"} value={view.state} onChange={(ev) => setGuest(i, { state: ev.target.value })} aria-invalid={Boolean(e(`guests.${i}.state`))} />
                                   </Field>
-                                  <Field id={`g${i}-zip`} text="Zip code" error={e(`guests.${i}.zip`)}>
+                                  <Field id={`g${i}-zip`} text="Zip code" optional error={e(`guests.${i}.zip`)}>
                                     <input id={`g${i}-zip`} className={cls(e(`guests.${i}.zip`))} placeholder="Zip Code" autoComplete={i === 0 ? "postal-code" : "off"} value={view.zip} onChange={(ev) => setGuest(i, { zip: ev.target.value })} aria-invalid={Boolean(e(`guests.${i}.zip`))} />
                                   </Field>
                                 </div>

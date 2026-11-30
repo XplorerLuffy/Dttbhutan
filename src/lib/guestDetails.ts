@@ -40,7 +40,7 @@ export const guestSchema = z.object({
   city: required("City", 80),
   country: z.string().refine((v) => COUNTRIES.includes(v), "Country is required"),
   state: required("State/Province", 80),
-  zip: required("Zip code", 20),
+  zip: z.string().trim().max(20, "Zip code is too long").optional().default(""),
 });
 
 const roomLayoutSchema = z.object({

@@ -13,12 +13,17 @@ describe("guest details", () => {
   });
   it("a blank form lists every required field per guest", () => {
     const e = validateGuestDraft(blankGuestDraft(2), rooms);
-    for (const k of ["firstName", "lastName", "dateOfBirth", "gender", "email", "street", "city", "country", "state", "zip"]) assert.ok(e[`guests.1.${k}`], k);
+    for (const k of ["firstName", "lastName", "dateOfBirth", "gender", "email", "street", "city", "country", "state"]) assert.ok(e[`guests.1.${k}`], k);
     assert.equal(e["guests.0.firstName"], "First name is required");
     assert.equal(e["guests.0.dateOfBirth"], "Birth date is required");
     assert.equal(e["guests.0.gender"], "Gender is required");
   });
-  it("unit is optional", () => assert.equal(validateGuestDraft(full(), rooms)["guests.0.unit"], undefined));
+  it("unit and zip code are optional", () => {
+    const d = full();
+    d.guests[0] = { ...d.guests[0], unit: "", zip: "" };
+    assert.deepEqual(validateGuestDraft(d, rooms), {});
+    assert.equal(validateGuestDraft(blankGuestDraft(2), rooms)["guests.0.zip"], undefined);
+  });
   it("rejects a minor, a bad email and an unknown country", () => {
     const d = full();
     d.guests[0] = { ...d.guests[0], dateOfBirth: "2015-05-05", email: "nope", country: "Atlantis" };
