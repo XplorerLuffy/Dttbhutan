@@ -371,7 +371,7 @@ function DepartureRow({
   // way a shared departure is — the status only governs the shared list.
   const bookable = isPrivate ? true : d.status === "OPEN" || d.status === "LIMITED";
   const statusLabel = STATUS_LABEL[d.status];
-  const party = isPrivate ? `a group of ${groupSize}` : partyLabel(adults, rooms);
+  const party = isPrivate ? (groupSize === SOLO ? "a solo traveler" : `a group of ${groupSize}`) : partyLabel(adults, rooms);
 
   const subject = isPrivate
     ? `Private departure request: ${packageTitle} — ${fmtLong(d.startDate)}`
@@ -561,7 +561,9 @@ function DepartureRow({
 
 /** Bands rather than an exact head count: at this stage nobody has a final
  * list, and a band is enough for the team to price against. */
-const GROUP_SIZES = ["2", "3–4", "5–6", "7–8", "9–12", "13 or more"];
+/** "Solo" is one traveler on a private trip of their own. */
+const SOLO = "Solo";
+const GROUP_SIZES = [SOLO, "2", "3–4", "5–6", "7–8", "9–12", "13 or more"];
 
 /**
  * The group-size gate above the private date list.
@@ -604,7 +606,7 @@ function GroupSizeBar({
             <option value="">Select</option>
             {GROUP_SIZES.map((size) => (
               <option key={size} value={size}>
-                {size}
+                {size === SOLO ? "Solo (1 traveler)" : size}
               </option>
             ))}
           </select>
