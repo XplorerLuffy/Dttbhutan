@@ -354,7 +354,10 @@ export const customTourRequestSchema = z
     travelers: z.coerce.number().int().min(1).max(30),
     budgetPerPerson: z.coerce.number().positive().optional(),
     notes: z.string().max(2000).optional(),
-    destinationIds: z.array(z.string().min(1)).min(1),
+    // Not needed for a private-dates request on a package: its places come from the package.
+    destinationIds: z.array(z.string().min(1)).default([]),
+    /** Set when the request is for one package on dates of the traveler's own. */
+    itineraryId: z.string().min(1).max(64).optional(),
     guideId: z.string().min(1).optional(),
     roomTypeId: z.string().min(1).optional(),
     vehicleId: z.string().min(1).optional(),
@@ -362,6 +365,10 @@ export const customTourRequestSchema = z
   .refine((data) => data.endDate > data.startDate, {
     message: "endDate must be after startDate",
     path: ["endDate"],
+  })
+  .refine((data) => Boolean(data.itineraryId) || data.destinationIds.length > 0, {
+    message: "Select at least one destination",
+    path: ["destinationIds"],
   });
 
 export const customTourRequestAdminUpdateSchema = z.object({

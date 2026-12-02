@@ -238,7 +238,7 @@ export default function DepartureList({
             </ul>
           )}
 
-          <NotFindingTheRightFit packageTitle={packageTitle} />
+          <NotFindingTheRightFit slug={slug} groupSize={groupSize} />
         </>
       ) : departures.length === 0 ? (
         <p className="mt-6 text-stone-600">
@@ -563,6 +563,13 @@ function DepartureRow({
  * list, and a band is enough for the team to price against. */
 /** "Solo" is one traveler on a private trip of their own. */
 const SOLO = "Solo";
+/** The traveler count a group-size choice starts the request form at (the low end of a range). */
+function travelersFromGroup(size: string): number | null {
+  if (size === SOLO) return 1;
+  const n = parseInt(size, 10);
+  return Number.isFinite(n) && n >= 1 ? n : null;
+}
+
 const GROUP_SIZES = [SOLO, "2", "3–4", "5–6", "7–8", "9–12", "13 or more"];
 
 /**
@@ -672,7 +679,7 @@ function DateFilter({
  * calendar; a private group is not bound by them, so the page has to say so
  * rather than leaving someone to conclude their month is impossible.
  */
-function NotFindingTheRightFit({ packageTitle }: { packageTitle: string }) {
+function NotFindingTheRightFit({ slug, groupSize }: { slug: string; groupSize: string }) {
   return (
     <div className="mt-6 rounded-xl border border-stone-200 bg-white px-6 py-6 text-center">
       <h3 className="font-display text-lg font-semibold text-stone-900">
@@ -683,7 +690,7 @@ function NotFindingTheRightFit({ packageTitle }: { packageTitle: string }) {
         own — tell us roughly when you want to travel and we&apos;ll build it around you.
       </p>
       <Link
-        href={`/custom-tour?trip=${encodeURIComponent(packageTitle)}`}
+        href={`/custom-tour?package=${encodeURIComponent(slug)}${travelersFromGroup(groupSize) ? `&travelers=${travelersFromGroup(groupSize)}` : ""}`}
         className="mt-5 inline-block rounded-full bg-brand-700 px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-800"
       >
         Request your own dates

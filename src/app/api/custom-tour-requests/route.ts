@@ -17,7 +17,20 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
-  const { destinationIds, guideId, roomTypeId, vehicleId, ...rest } = parsed.data;
+  const { destinationIds: chosenDestinations, itineraryId, guideId, roomTypeId, vehicleId, ...rest } = parsed.data;
+
+  // A private-dates request is for one published package: its places come from the package,
+  // and the team is told which one in the note.
+  let destinationIds = chosenDestinations;
+  if (itineraryId) {
+    const pkg = await prisma.itinerary.findFirst({
+      where: { id: itineraryId, status: "PUBLISHED" },
+      select: { title: true, days: { select: { destinationId: true } } },
+    });
+    if (!pkg) return NextResponse.json({ error: "That package is no longer available." }, { status: 404 });
+    destinationIds = Array.from(new Set(pkg.days.map((d) => d.destinationId).filter((id): id is string => Boolean(id))));
+    rest.notes = [`Private dates for "${pkg.title}".`, rest.notes?.trim()].filter(Boolean).join(" ");
+  }
 
   let pricing;
   try {

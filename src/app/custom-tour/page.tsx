@@ -2,6 +2,7 @@ import { pageMetadata } from "@/lib/pageMeta";
 import { prisma } from "@/lib/prisma";
 import { getSiteContent } from "@/lib/content";
 import CustomTourRequestForm from "./CustomTourRequestForm";
+import PrivateDatesForm from "./PrivateDatesForm";
 
 import type { Metadata } from "next";
 
@@ -12,9 +13,34 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CustomTourPage({
   searchParams,
 }: {
-  searchParams: Promise<{ destination?: string }>;
+  searchParams: Promise<{ destination?: string; package?: string; travelers?: string }>;
 }) {
-  const { destination } = await searchParams;
+  const { destination, package: packageSlug, travelers } = await searchParams;
+
+  // Coming from a package's "Request your own dates": just the dates and the group, nothing to
+  // choose. (An unknown or unpublished package falls through to the full custom-tour form.)
+  if (packageSlug) {
+    const pkg = await prisma.itinerary.findFirst({
+      where: { slug: packageSlug, status: "PUBLISHED" },
+      select: { id: true, title: true, slug: true, durationDays: true },
+    });
+    if (pkg) {
+      const start = Number(travelers);
+      return (
+        <div className="mx-auto max-w-2xl">
+          <h1 className="mb-1 text-2xl font-bold">Request your own dates</h1>
+          <PrivateDatesForm
+            itineraryId={pkg.id}
+            title={pkg.title}
+            slug={pkg.slug}
+            durationDays={pkg.durationDays}
+            defaultTravelers={Number.isInteger(start) && start >= 1 && start <= 30 ? start : 2}
+          />
+        </div>
+      );
+    }
+  }
+
   const [destinations, guides, hotels, vehicles] = await Promise.all([
     prisma.destination.findMany({
       orderBy: { name: "asc" },
