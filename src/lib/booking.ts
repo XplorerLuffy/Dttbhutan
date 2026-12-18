@@ -1,4 +1,5 @@
 import "server-only";
+import { roomsFromCounts, roomsTotal, singleSupplement } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import {
   isGuideAvailable,
@@ -80,8 +81,7 @@ export async function createBooking(travelerId: string, input: BookingInput) {
         throw new BookingConflictError(`You already have a booking for this departure (${already.reference}). You can see it in My trips.`);
       }
     }
-    const totalPrice = pricePerPerson * input.travelers;
-
+    
     // The details must describe the party being booked: a mismatch means the
     // form and the request disagree, and a booking built on it would be wrong.
     if (input.details) {
@@ -89,6 +89,15 @@ export async function createBooking(travelerId: string, input: BookingInput) {
       if (mismatch) throw new BookingConflictError(mismatch);
     }
     const roomCount = input.details ? detailsParty(input.details).rooms : input.rooms;
+
+    // Each adult pays the shared price, and a room with one adult adds the single supplement. When the
+    // booking carries no room layout, the party is spread over its rooms the way the booking panel does.
+    const supplement = singleSupplement(
+      Number(itinerary.pricePerPerson),
+      itinerary.singlePricePerPerson === null ? null : Number(itinerary.singlePricePerPerson)
+    );
+    const layout = input.details ? input.details.rooms : roomsFromCounts(input.travelers, Math.max(1, input.rooms ?? 1));
+    const totalPrice = roomsTotal(layout, pricePerPerson, supplement);
     // Rooms have no column of their own; the agency reads them in the notes.
     const notes = [roomCount ? `Rooms: ${roomCount}` : null, input.notes].filter(Boolean).join(". ") || undefined;
 

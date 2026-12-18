@@ -45,6 +45,8 @@ type InitialValues = {
   durationDays: number;
   /** Price per person in US dollars; "" until entered. */
   priceUsd: number | "";
+  /** Price per person in a room with one adult, in US dollars; "" when there is none. */
+  singlePriceUsd: number | "";
   maxGroupSize: number | "";
   difficulty: "EASY" | "MODERATE" | "CHALLENGING";
   category: string;
@@ -109,6 +111,7 @@ export default function ItineraryForm({
   const [description, setDescription] = useState(initial?.description ?? "");
   const [durationDays, setDurationDays] = useState(initial?.durationDays ?? 5);
   const [priceUsd, setPriceUsd] = useState<number | "">(initial?.priceUsd ?? "");
+  const [singlePriceUsd, setSinglePriceUsd] = useState<number | "">(initial?.singlePriceUsd ?? "");
   const [maxGroupSize, setMaxGroupSize] = useState<number | "">(initial?.maxGroupSize ?? "");
   const [difficulty, setDifficulty] = useState(initial?.difficulty ?? "EASY");
   const [category, setCategory] = useState(initial?.category ?? categories[0]?.key ?? "CULTURAL");
@@ -174,6 +177,8 @@ export default function ItineraryForm({
       description: description || undefined,
       durationDays,
       priceUsd: priceUsd === "" ? undefined : priceUsd,
+      // null, not undefined: emptying the box has to clear the stored single price.
+      singlePriceUsd: singlePriceUsd === "" ? null : singlePriceUsd,
       maxGroupSize: maxGroupSize === "" ? undefined : maxGroupSize,
       difficulty,
       category,
@@ -286,6 +291,26 @@ export default function ItineraryForm({
               Enter the price in US dollars.
               {priceUsd !== "" && priceUsd > 0 && (
                 <> Bookings are charged in Nu.: about Nu. {btnFromUsd(priceUsd, usdRate).toLocaleString("en-US")} at today&apos;s rate (Nu. {usdRate.toFixed(2)} per $1), updated as the rate moves.</>
+              )}
+            </p>
+          </Field>
+          <Field label="Single room price/person (USD, optional)">
+            <input
+              type="number"
+              min={1}
+              step="0.01"
+              value={singlePriceUsd}
+              onChange={(e) => setSinglePriceUsd(e.target.value === "" ? "" : Number(e.target.value))}
+              placeholder="e.g. 1650"
+              className="input"
+            />
+            <p className="mt-1 text-xs text-stone-500">
+              What one person pays for a room to themselves. The shared price above is per person in a twin room.
+              {priceUsd !== "" && singlePriceUsd !== "" && singlePriceUsd > priceUsd && (
+                <> Visitors see &ldquo;from ${Number(priceUsd).toLocaleString("en-US")} – ${Number(singlePriceUsd).toLocaleString("en-US")}&rdquo; and a single supplement of ${(singlePriceUsd - priceUsd).toLocaleString("en-US")}.</>
+              )}
+              {priceUsd !== "" && singlePriceUsd !== "" && singlePriceUsd <= priceUsd && (
+                <span className="text-red-700"> It must be higher than the shared price.</span>
               )}
             </p>
           </Field>

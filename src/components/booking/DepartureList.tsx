@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { roomsFromCounts, roomsTotal } from "@/lib/pricing";
 import Image from "next/image";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
@@ -40,6 +41,9 @@ export type DepartureView = {
   price: number;
   /** The client's USD price for this departure, when it has one (a departure with its own Nu. price has none). */
   priceUsd?: number | null;
+  /** Extra per person when a room holds one adult (Nu., and US dollars when the package has them). 0 when there is no single price. */
+  supplement?: number;
+  supplementUsd?: number | null;
   status: "OPEN" | "LIMITED" | "SOLD_OUT" | "CANCELLED";
   note: string | null;
 };
@@ -506,6 +510,11 @@ function DepartureRow({
                   <dd className="font-display text-lg font-bold text-brand-800">
                     <Money btn={d.price} usd={d.priceUsd} />
                     <span className="ml-1 text-sm font-medium text-stone-500">/person</span>
+                    {(d.supplement ?? 0) > 0 && (
+                      <span className="block text-xs font-normal text-stone-500">
+                        (+<Money btn={d.supplement ?? 0} usd={d.supplementUsd} /> for optional single room)
+                      </span>
+                    )}
                   </dd>
                 </div>
                 <div>
@@ -1017,6 +1026,10 @@ function BookPanel({
   const [booked, setBooked] = useState<{ id: string; reference: string } | null>(null);
 
   const party = partyLabel(adults, rooms);
+  // Rooms with one adult add the single supplement (the same sum the server makes).
+  const layout = roomsFromCounts(adults, rooms);
+  const total = roomsTotal(layout, d.price, d.supplement ?? 0);
+  const totalUsd = d.priceUsd == null ? null : roomsTotal(layout, d.priceUsd, d.supplementUsd ?? 0);
   const next = `/packages/${slug}?departure=${d.id}&adults=${adults}&rooms=${rooms}#dates`;
   const nextQuery = encodeURIComponent(next);
 
@@ -1063,8 +1076,13 @@ function BookPanel({
               </span>
               <span className="text-xl">/person</span>
             </p>
+            {(d.supplement ?? 0) > 0 && (
+              <p className="text-xs text-stone-600">
+                (+<Money btn={d.supplement ?? 0} usd={d.supplementUsd} /> for optional single room)
+              </p>
+            )}
             <p className="mt-1 text-sm text-stone-700">
-              {party} &middot; <Money btn={d.price * adults} usd={d.priceUsd == null ? null : d.priceUsd * adults} /> in total
+              {party} &middot; <Money btn={total} usd={totalUsd} /> in total
             </p>
             <div className="mt-4 flex items-center gap-2">
               <MapPinIcon />
@@ -1085,7 +1103,7 @@ function BookPanel({
             step === "confirm" || step === "sending" ? (
               <div className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm sm:text-center">
                 <p className="font-semibold text-stone-900">
-                  Book {party} for <Money btn={d.price * adults} usd={d.priceUsd == null ? null : d.priceUsd * adults} />?
+                  Book {party} for <Money btn={total} usd={totalUsd} />?
                 </p>
                 <p className="mt-0.5 text-xs text-stone-600">Nothing is charged now. We confirm, then arrange payment.</p>
                 <div className="mt-3 flex gap-2 sm:justify-center">

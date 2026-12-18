@@ -414,6 +414,11 @@ model Itinerary {
   /// Optional price in US dollars. When set, visitors viewing prices in USD see exactly
   /// this (a number the client chose), not the Ngultrum price converted at today's rate.
   priceUsd       Decimal?          @db.Decimal(10, 2)
+  /// Price per person for a room with one adult (single occupancy), in US dollars; `pricePerPerson`
+  /// is the shared (double) price. The difference is the single supplement. Null: no single price.
+  singlePriceUsd Decimal?          @db.Decimal(10, 2)
+  /// The Ngultrum equivalent of `singlePriceUsd`, kept in step with the exchange rate like `pricePerPerson`.
+  singlePricePerPerson Decimal?    @db.Decimal(10, 2)
   maxGroupSize   Int?
   difficulty     TripDifficulty    @default(EASY)
   category       String            @default("CULTURAL")

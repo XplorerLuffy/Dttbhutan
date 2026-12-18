@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { roomsTotal } from "@/lib/pricing";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import Money from "@/components/Money";
@@ -25,7 +26,7 @@ type Props = {
   tripTitle: string;
   tripImage: string | null;
   durationDays: number;
-  departure: { id: string; startDate: string; endDate: string; price: number; priceUsd?: number | null };
+  departure: { id: string; startDate: string; endDate: string; price: number; priceUsd?: number | null; supplement?: number; supplementUsd?: number | null };
   rooms: { adults: number; beds: number }[];
   paymentCopy: PaymentCopy;
   lead: { name: string; email: string };
@@ -130,8 +131,11 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
     } else setProblem(result.message);
   }
 
-  const total = departure.price * travelers;
-  const totalUsd = departure.priceUsd == null ? null : departure.priceUsd * travelers;
+  // Shared price per adult, plus the single supplement for each room with one adult.
+  const supplement = departure.supplement ?? 0;
+  const singleRooms = rooms.filter((r) => r.adults === 1).length;
+  const total = roomsTotal(rooms, departure.price, supplement);
+  const totalUsd = departure.priceUsd == null ? null : roomsTotal(rooms, departure.priceUsd, departure.supplementUsd ?? 0);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -305,6 +309,14 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
                   <dt>Guests x {travelers}</dt>
                   <dd><Money btn={total} usd={totalUsd} /></dd>
                 </div>
+                {supplement > 0 && singleRooms > 0 && (
+                  <div className="flex justify-between gap-3 text-xs text-stone-600">
+                    <dt>• Single room supplement{singleRooms > 1 ? ` (${singleRooms} rooms)` : ""}</dt>
+                    <dd>
+                      +<Money btn={supplement * singleRooms} usd={departure.supplementUsd == null ? null : departure.supplementUsd * singleRooms} />
+                    </dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-3 text-xs text-stone-600">
                   <dt>• {rooms.length} {rooms.length === 1 ? "room" : "rooms"}</dt>
                   <dd className="text-right">

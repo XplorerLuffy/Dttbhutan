@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { roomsTotal } from "@/lib/pricing";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -32,7 +33,7 @@ import {
  * is sent to log in before this panel opens (see DepartureList).
  */
 
-type Departure = { id: string; startDate: string; endDate: string; price: number; priceUsd?: number | null };
+type Departure = { id: string; startDate: string; endDate: string; price: number; priceUsd?: number | null; supplement?: number; supplementUsd?: number | null };
 
 type Props = {
   open: boolean;
@@ -270,6 +271,11 @@ export default function GuestsRoomsDrawer({
                 rooms={roomCount}
                 pricePerPerson={departure.price}
                 pricePerPersonUsd={departure.priceUsd}
+                supplement={departure.supplement ?? 0}
+                supplementUsd={departure.supplementUsd}
+                singleRooms={rooms.filter((r) => r.adults === 1).length}
+                total={roomsTotal(rooms, departure.price, departure.supplement ?? 0)}
+                totalUsd={departure.priceUsd == null ? null : roomsTotal(rooms, departure.priceUsd, departure.supplementUsd ?? 0)}
               />
             </>
           }
@@ -378,6 +384,11 @@ function TripSummary({
   rooms,
   pricePerPerson,
   pricePerPersonUsd,
+  supplement,
+  supplementUsd,
+  singleRooms,
+  total,
+  totalUsd,
   compact = false,
 }: {
   title: string;
@@ -388,6 +399,12 @@ function TripSummary({
   rooms: number;
   pricePerPerson: number;
   pricePerPersonUsd?: number | null;
+  /** The extra per person in a room with one adult, and how many such rooms there are. */
+  supplement: number;
+  supplementUsd?: number | null;
+  singleRooms: number;
+  total: number;
+  totalUsd: number | null;
   /** For the payment step, where the choices below need the room: no photo, no tag. */
   compact?: boolean;
 }) {
@@ -439,10 +456,20 @@ function TripSummary({
             <Money btn={pricePerPerson} usd={pricePerPersonUsd} />
           </dd>
         </div>
+        {supplement > 0 && singleRooms > 0 && (
+          <div className="flex items-center justify-between">
+            <dt className="text-stone-700">
+              Single room {singleRooms > 1 ? `(${singleRooms} rooms) ` : ""}supplement
+            </dt>
+            <dd className="font-semibold text-stone-900">
+              +<Money btn={supplement * singleRooms} usd={supplementUsd == null ? null : supplementUsd * singleRooms} />
+            </dd>
+          </div>
+        )}
         <div className="flex items-center justify-between text-sm">
           <dt className="font-bold text-stone-900">Estimated total</dt>
           <dd className="font-bold text-brand-950">
-            <Money btn={pricePerPerson * travelers} usd={pricePerPersonUsd == null ? null : pricePerPersonUsd * travelers} />
+            <Money btn={total} usd={totalUsd} />
           </dd>
         </div>
       </dl>

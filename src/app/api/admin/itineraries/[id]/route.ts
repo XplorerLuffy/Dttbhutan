@@ -22,7 +22,13 @@ export async function PATCH(
     }
     const { days, lodgings, photos, ...fields } = parsed.data;
     // Priced in dollars; bookings are charged in Ngultrum at today's rate.
-    const itinerary = { ...fields, pricePerPerson: btnFromUsd(fields.priceUsd, (await getCurrentRates()).USD) };
+    const usdRate = (await getCurrentRates()).USD;
+    const itinerary = {
+      ...fields,
+      pricePerPerson: btnFromUsd(fields.priceUsd, usdRate),
+      singlePriceUsd: fields.singlePriceUsd ?? null,
+      singlePricePerPerson: fields.singlePriceUsd ? btnFromUsd(fields.singlePriceUsd, usdRate) : null,
+    };
 
     if (!(await prisma.tripCategory.findUnique({ where: { key: itinerary.category }, select: { id: true } }))) {
       return NextResponse.json({ error: "That category no longer exists. Choose another." }, { status: 400 });

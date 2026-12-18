@@ -298,7 +298,8 @@ export const itineraryDayInputSchema = z.object({
   hikeNote: z.string().max(200).optional(),
 });
 
-export const itineraryAdminSchema = z.object({
+export const itineraryAdminSchema = z
+  .object({
   title: z.string().min(2).max(150),
   slug: z
     .string()
@@ -312,6 +313,8 @@ export const itineraryAdminSchema = z.object({
   // The price is entered in US dollars. The Ngultrum price bookings are charged in is
   // worked out from it on save (btnFromUsd), so it is not part of this input.
   priceUsd: z.number({ message: "Enter the price in US dollars" }).positive("Enter the price in US dollars").max(10_000_000),
+  // Optional price per person in a room with one adult. Must be above the shared price; empty clears it.
+  singlePriceUsd: z.number().positive("Enter the single room price in US dollars").max(10_000_000).nullish(),
   maxGroupSize: z.coerce.number().int().positive().optional(),
   difficulty: z.enum(["EASY", "MODERATE", "CHALLENGING"]),
   // One of the admin-managed categories; the routes check it exists.
@@ -326,7 +329,11 @@ export const itineraryAdminSchema = z.object({
   days: z.array(itineraryDayInputSchema).min(1),
   lodgings: z.array(itineraryLodgingInputSchema).max(60).default([]),
   photos: z.array(itineraryPhotoInputSchema).max(60).default([]),
-});
+  })
+  .refine((d) => d.singlePriceUsd == null || d.singlePriceUsd > d.priceUsd, {
+    message: "The single room price must be higher than the shared price",
+    path: ["singlePriceUsd"],
+  });
 
 export const articleAdminSchema = z.object({
   title: z.string().min(2).max(150),

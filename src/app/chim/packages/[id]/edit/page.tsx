@@ -49,6 +49,7 @@ export default async function EditPackagePage({
           durationDays: itinerary.durationDays,
           // Packages made before dollar pricing show today's dollar equivalent, to be saved as the price.
           priceUsd: itinerary.priceUsd === null ? Math.round(Number(itinerary.pricePerPerson) / usdRate) : Number(itinerary.priceUsd),
+          singlePriceUsd: itinerary.singlePriceUsd === null ? "" : Number(itinerary.singlePriceUsd),
           maxGroupSize: itinerary.maxGroupSize ?? "",
           difficulty: itinerary.difficulty,
           category: itinerary.category,

@@ -110,6 +110,7 @@ export async function refreshRatesFromLiveSource(): Promise<{
     const usd = await prisma.exchangeRate.findUnique({ where: { currency: "USD" } });
     if (usd) {
       await prisma.$executeRaw`UPDATE "Itinerary" SET "pricePerPerson" = ROUND("priceUsd" * ${Number(usd.btnPerUnit)}) WHERE "priceUsd" IS NOT NULL`;
+      await prisma.$executeRaw`UPDATE "Itinerary" SET "singlePricePerPerson" = ROUND("singlePriceUsd" * ${Number(usd.btnPerUnit)}) WHERE "singlePriceUsd" IS NOT NULL`;
     }
   }
 

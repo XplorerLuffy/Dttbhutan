@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { buildPriceNote } from "@/lib/priceNote";
+import { singleSupplement } from "@/lib/pricing";
 import { notFound } from "next/navigation";
 import { format, startOfToday } from "date-fns";
 import { prisma } from "@/lib/prisma";
@@ -132,6 +134,13 @@ export default async function PackageDetailPage({
     ...related.filter((r) => r.category !== itinerary.category),
   ].slice(0, 3);
 
+  // A room with one adult pays a single supplement on top of the shared price (see lib/pricing).
+  const supplementBtn = singleSupplement(Number(itinerary.pricePerPerson), itinerary.singlePricePerPerson === null ? null : Number(itinerary.singlePricePerPerson));
+  const supplementUsd =
+    itinerary.priceUsd !== null && itinerary.singlePriceUsd !== null
+      ? singleSupplement(Number(itinerary.priceUsd), Number(itinerary.singlePriceUsd))
+      : null;
+
   const departures: DepartureView[] = itinerary.departures.map((d) => ({
     id: d.id,
     startDate: d.startDate.toISOString().slice(0, 10),
@@ -141,6 +150,8 @@ export default async function PackageDetailPage({
     priceUsd: d.priceOverride === null && itinerary.priceUsd !== null ? Number(itinerary.priceUsd) : null,
     status: d.status,
     note: d.note,
+    supplement: supplementBtn,
+    supplementUsd,
   }));
 
   // Plain text for the itinerary panel's date picker, which is a native
@@ -250,14 +261,15 @@ export default async function PackageDetailPage({
   const departurePrices = departures.map((d) => d.price);
   const basePrice = Number(itinerary.pricePerPerson);
   const priceLow = departurePrices.length > 0 ? Math.min(...departurePrices) : basePrice;
-  const priceHigh = departurePrices.length > 0 ? Math.max(...departurePrices) : basePrice;
+  // The top of the range is the single price: the shared price plus the single supplement.
+  const priceHigh = (departurePrices.length > 0 ? Math.max(...departurePrices) : basePrice) + supplementBtn;
   // The USD range only when every departure has a USD price; otherwise USD viewers get converted prices.
   const usdBase = itinerary.priceUsd === null ? null : Number(itinerary.priceUsd);
   const usdPrices = departures.map((d) => d.priceUsd);
   const allUsd = usdPrices.length > 0 ? usdPrices.every((v) => v != null) : usdBase !== null;
   const usdList = usdPrices.length > 0 ? (usdPrices as number[]) : usdBase !== null ? [usdBase] : [];
   const usdLow = allUsd ? Math.min(...usdList) : null;
-  const usdHigh = allUsd ? Math.max(...usdList) : null;
+  const usdHigh = allUsd ? Math.max(...usdList) + (supplementUsd ?? 0) : null;
 
   // The route, in the order the trip visits it: consecutive days in the same
   // place collapse into one stop, so a three-night base reads as one pin with
@@ -430,7 +442,7 @@ export default async function PackageDetailPage({
               <Money btn={priceLow} usd={usdLow} />
             )
           }
-          priceNote="Includes guide, transport, hotels and the daily SDF"
+          priceNote={buildPriceNote(itinerary.includes, itinerary.excludes)}
           datesPanel={datesPanel}
         >
 
