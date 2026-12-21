@@ -7,7 +7,6 @@
  */
 export type BookResult =
   | { kind: "ok"; id: string; reference: string }
-  | { kind: "login" }
   | { kind: "error"; message: string };
 
 export async function bookDeparture(args: {
@@ -25,7 +24,6 @@ export async function bookDeparture(args: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: "ITINERARY", ...args }),
     });
-    if (res.status === 401) return { kind: "login" };
     const data = (await res.json().catch(() => ({}))) as { id?: string; reference?: string; error?: unknown };
     if (!res.ok || !data.id || !data.reference) {
       return {

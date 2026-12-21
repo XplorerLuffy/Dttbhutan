@@ -8,7 +8,7 @@ import { format, parseISO } from "date-fns";
 import Money from "@/components/Money";
 import ItineraryRequestDrawer, { type DrawerDeparture } from "@/components/listing/ItineraryRequestDrawer";
 import GuestsRoomsDrawer from "@/components/booking/GuestsRoomsDrawer";
-import { bookDeparture } from "@/lib/bookDeparture";
+import { whatsappLink } from "@/lib/whatsapp";
 import { defaultRooms, totals, type Room } from "@/lib/guestRooms";
 import { loadSaved } from "@/lib/bookingDraft";
 
@@ -16,8 +16,8 @@ import { loadSaved } from "@/lib/bookingDraft";
  * Scheduled departures for one package: a year/month filter over a list of
  * expandable date rows, alongside a "private dates" alternative.
  *
- * "Book Now" creates a pending booking (see BookPanel) and needs a traveler
- * account, with the way back to the date kept through login and sign-up.
+ * "Book Now" opens the guests-and-rooms panel (see BookPanel); no account is
+ * needed, and there is a WhatsApp link beside it.
  * "Hold your spot" is the lighter step: it goes to the contact form rather
  * than the booking form, for someone who only wants to ask. The departure id
  * rides along in that link so the enquiry is tied to the real departure
@@ -82,6 +82,7 @@ export default function DepartureList({
   drawerDepartures,
   stays,
   phone,
+  whatsapp,
   tripImage,
   maxTravelers,
 }: {
@@ -92,6 +93,7 @@ export default function DepartureList({
   drawerDepartures: DrawerDeparture[];
   stays: StayView[];
   phone: string;
+  whatsapp: string;
   tripImage: string | null;
   maxTravelers: number | null;
 }) {
@@ -131,39 +133,7 @@ export default function DepartureList({
     setDrawerOpen(true);
   }
 
-  // Booking needs an account, so the first thing "Book This Trip" does is check, and a
-  // visitor goes to the login / sign-up page. They come back here with this departure
-  // and party, and the guests-and-rooms panel opens then.
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  useEffect(() => {
-    let live = true;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((me: { signedIn?: boolean }) => live && setSignedIn(Boolean(me.signedIn)))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  async function bookTrip(d: DepartureView) {
-    let known = signedIn;
-    if (known === null) {
-      known = await fetch("/api/auth/me", { cache: "no-store" })
-        .then((r) => r.json())
-        .then((me: { signedIn?: boolean }) => Boolean(me.signedIn))
-        .catch(() => true); // can't tell: let them in, the server still checks at the end
-      setSignedIn(known);
-    }
-    if (!known) {
-      const back = `/packages/${slug}?departure=${d.id}&adults=${adults}&rooms=${rooms}&book=1#dates`;
-      window.location.href = `/login?reason=booking&next=${encodeURIComponent(back)}`;
-      return;
-    }
-    openDrawer(d);
-  }
-
-  /** A departure to open on arrival: where "Book Now" returns after logging in. */
+  /** A departure to open on arrival: where "Change guests & rooms" on the booking page returns. */
   const [preselect, setPreselect] = useState<string | null>(null);
 
   useEffect(() => {
@@ -179,7 +149,7 @@ export default function DepartureList({
       setAdults(a);
       if (validRooms) setRooms(r);
     }
-    // Sent back from logging in or signing up partway through a booking.
+    // Sent back from the booking page to change the rooms.
     if (q.get("book") === "1" && wanted.status !== "SOLD_OUT" && wanted.status !== "CANCELLED") {
       openDrawer(wanted, validParty ? { adults: a, rooms: validRooms ? r : 1 } : undefined);
     }
@@ -292,7 +262,8 @@ export default function DepartureList({
                 drawerDepartures={drawerDepartures}
                 stays={stays}
                 phone={phone}
-                onBookTrip={() => void bookTrip(d)}
+                whatsapp={whatsapp}
+                onBookTrip={() => openDrawer(d)}
                 openOnArrival={preselect === d.id}
               />
             ))}
@@ -349,6 +320,7 @@ function DepartureRow({
   drawerDepartures,
   stays = [],
   phone = "",
+  whatsapp = "",
   onBookTrip,
   openOnArrival = false,
 }: {
@@ -363,6 +335,7 @@ function DepartureRow({
   drawerDepartures?: DrawerDeparture[];
   stays?: StayView[];
   phone?: string;
+  whatsapp?: string;
   onBookTrip?: () => void;
   openOnArrival?: boolean;
 }) {
@@ -473,7 +446,6 @@ function DepartureRow({
           id={panelId}
           departure={d}
           slug={slug}
-          itineraryId={itineraryId}
           packageTitle={packageTitle}
           adults={adults}
           rooms={rooms}
@@ -482,6 +454,8 @@ function DepartureRow({
           drawerDepartures={drawerDepartures}
           stays={stays}
           phone={phone}
+          whatsapp={whatsapp}
+          onBookTrip={onBookTrip}
         />
       )}
 
@@ -983,21 +957,10 @@ function InfoIcon() {
   );
 }
 
-/**
- * The open row for a scheduled departure, laid out like Backroads': a banner
- * for the departure's note, the trip's days beside the price, Book Now and
- * Hold your spot on the right, then where you stay, night by night.
- *
- * Book Now creates a pending booking that the agency then confirms and
- * invoices. It takes two presses on purpose: the first shows the party and
- * the total, the second creates the booking, so a stray click does not put one
- * in the agency's list. Nothing is charged here.
- */
 function BookPanel({
   id,
   departure: d,
   slug,
-  itineraryId,
   packageTitle,
   adults,
   rooms,
@@ -1006,11 +969,12 @@ function BookPanel({
   drawerDepartures,
   stays,
   phone,
+  whatsapp,
+  onBookTrip,
 }: {
   id: string;
   departure: DepartureView;
   slug: string;
-  itineraryId: string;
   packageTitle: string;
   adults: number;
   rooms: number;
@@ -1019,46 +983,18 @@ function BookPanel({
   drawerDepartures: DrawerDeparture[];
   stays: StayView[];
   phone: string;
+  whatsapp: string;
+  onBookTrip?: () => void;
 }) {
-  const [step, setStep] = useState<"idle" | "confirm" | "sending" | "done">("idle");
-  const [error, setError] = useState<string | null>(null);
-  const [needsLogin, setNeedsLogin] = useState(false);
-  const [booked, setBooked] = useState<{ id: string; reference: string } | null>(null);
-
   const party = partyLabel(adults, rooms);
   // Rooms with one adult add the single supplement (the same sum the server makes).
   const layout = roomsFromCounts(adults, rooms);
   const total = roomsTotal(layout, d.price, d.supplement ?? 0);
   const totalUsd = d.priceUsd == null ? null : roomsTotal(layout, d.priceUsd, d.supplementUsd ?? 0);
-  const next = `/packages/${slug}?departure=${d.id}&adults=${adults}&rooms=${rooms}#dates`;
-  const nextQuery = encodeURIComponent(next);
-
-  // The party changed under an open confirmation: ask again rather than book a different one.
-  useEffect(() => {
-    setStep((s) => (s === "confirm" ? "idle" : s));
-  }, [adults, rooms]);
-
-  async function book() {
-    setStep("sending");
-    setError(null);
-    setNeedsLogin(false);
-    const result = await bookDeparture({
-      itineraryId,
-      departureId: d.id,
-      startDate: d.startDate,
-      travelers: adults,
-      rooms,
-    });
-    if (result.kind === "ok") {
-      setBooked({ id: result.id, reference: result.reference });
-      setStep("done");
-    } else if (result.kind === "login") {
-      window.location.href = `/login?reason=booking&next=${encodeURIComponent(next.replace("#dates", "&book=1#dates"))}`;
-    } else {
-      setError(result.message);
-      setStep("idle");
-    }
-  }
+  const chat = whatsappLink(
+    whatsapp || phone,
+    `Hello, I'd like to book ${packageTitle}. Dates: ${fmtLong(d.startDate)} to ${fmtLong(d.endDate)}. Party: ${party}.`
+  );
 
   return (
     <div id={id} className="border-t border-stone-300">
@@ -1099,46 +1035,33 @@ function BookPanel({
         </div>
 
         <div className="flex min-w-[13rem] flex-col items-stretch gap-4 sm:items-center">
-          {step === "done" && booked ? null : bookable ? (
-            step === "confirm" || step === "sending" ? (
-              <div className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm sm:text-center">
-                <p className="font-semibold text-stone-900">
-                  Book {party} for <Money btn={total} usd={totalUsd} />?
-                </p>
-                <p className="mt-0.5 text-xs text-stone-600">Nothing is charged now. We confirm, then arrange payment.</p>
-                <div className="mt-3 flex gap-2 sm:justify-center">
-                  <button
-                    type="button"
-                    onClick={book}
-                    disabled={step === "sending"}
-                    className="rounded-full bg-brand-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-60"
-                  >
-                    {step === "sending" ? "Booking…" : "Confirm booking"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStep("idle")}
-                    disabled={step === "sending"}
-                    className="rounded-full px-3 py-2.5 text-sm font-medium text-stone-600 hover:bg-white"
-                  >
-                    Back
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setStep("confirm")}
-                className="rounded-full bg-brand-900 px-14 py-5 text-xl font-bold text-white transition-colors hover:bg-brand-800"
-              >
-                Book Now
-              </button>
-            )
+          {bookable ? (
+            <>
+              {onBookTrip && (
+                <button
+                  type="button"
+                  onClick={onBookTrip}
+                  className="rounded-full bg-brand-900 px-14 py-5 text-xl font-bold text-white transition-colors hover:bg-brand-800"
+                >
+                  Book Now
+                </button>
+              )}
+              {chat && (
+                <a
+                  href={chat}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border-2 border-emerald-700 px-6 py-2.5 text-center text-sm font-bold text-emerald-800 transition-colors hover:bg-emerald-50"
+                >
+                  Book on WhatsApp
+                </a>
+              )}
+            </>
           ) : (
             <span className="text-sm text-stone-500">This departure is closed — try another date.</span>
           )}
 
-          {bookable && step !== "done" && (
+          {bookable && (
             <Link
               href={holdHref}
               title="Ask us to hold a place for you. Nothing is booked or charged."
@@ -1149,34 +1072,6 @@ function BookPanel({
             </Link>
           )}
         </div>
-      </div>
-
-      <div aria-live="polite" className="px-5 pb-5 empty:hidden">
-        {needsLogin && (
-          <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Please{" "}
-            <Link href={`/login?next=${nextQuery}`} className="font-semibold underline">
-              log in
-            </Link>{" "}
-            or{" "}
-            <Link href={`/register?next=${nextQuery}`} className="font-semibold underline">
-              create a free account
-            </Link>{" "}
-            to book. You&apos;ll come straight back to this date.
-          </p>
-        )}
-        {error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-        {step === "done" && booked && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            <p className="font-semibold">Booking requested &middot; reference {booked.reference}</p>
-            <p className="mt-0.5">
-              We&apos;ll confirm availability and the final price by email, then arrange payment. Nothing has been charged.{" "}
-              <Link href={`/dashboard/bookings/${booked.id}`} className="font-semibold underline">
-                View it in My trips →
-              </Link>
-            </p>
-          </div>
-        )}
       </div>
 
       {stays.length > 0 && (

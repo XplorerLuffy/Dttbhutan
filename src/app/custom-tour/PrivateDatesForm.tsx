@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { apiErrorMessage } from "@/lib/apiError";
-
-const DRAFT_KEY = "dtt-private-dates-draft";
+import { whatsappLink } from "@/lib/whatsapp";
+import ContactFields, { blankContact, type ContactValue } from "./ContactFields";
 
 const addDays = (iso: string, days: number) => {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -19,13 +18,13 @@ const addDays = (iso: string, days: number) => {
 export default function PrivateDatesForm({
   itineraryId,
   title,
-  slug,
   durationDays,
   defaultTravelers,
+  whatsapp,
 }: {
+  whatsapp: string;
   itineraryId: string;
   title: string;
-  slug: string;
   durationDays: number;
   defaultTravelers: number;
 }) {
@@ -34,30 +33,11 @@ export default function PrivateDatesForm({
   const [endTouched, setEndTouched] = useState(false);
   const [travelers, setTravelers] = useState(defaultTravelers);
   const [notes, setNotes] = useState("");
+  const [contact, setContact] = useState<ContactValue>(blankContact);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
-
-  // Back from logging in: what was typed.
-  useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem(DRAFT_KEY);
-      if (!raw) return;
-      window.sessionStorage.removeItem(DRAFT_KEY);
-      const d = JSON.parse(raw);
-      if (d.itineraryId !== itineraryId) return;
-      if (typeof d.startDate === "string") setStartDate(d.startDate);
-      if (typeof d.endDate === "string") {
-        setEndDate(d.endDate);
-        setEndTouched(true);
-      }
-      if (Number.isInteger(d.travelers) && d.travelers > 0) setTravelers(d.travelers);
-      if (typeof d.notes === "string") setNotes(d.notes);
-    } catch {
-      /* nothing saved */
-    }
-  }, [itineraryId]);
 
   function pickStart(value: string) {
     setStartDate(value);
@@ -74,34 +54,26 @@ export default function PrivateDatesForm({
     const res = await fetch("/api/custom-tour-requests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itineraryId, startDate, endDate, travelers, notes: notes.trim() || undefined }),
+      body: JSON.stringify({ contact, itineraryId, startDate, endDate, travelers, notes: notes.trim() || undefined }),
     }).catch(() => null);
     setBusy(false);
     if (!res) return setError("Couldn't reach the server. Check your connection and try again.");
-    if (res.status === 401) {
-      try {
-        window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ itineraryId, startDate, endDate, travelers, notes }));
-      } catch {
-        /* storage blocked */
-      }
-      const back = `/custom-tour?package=${encodeURIComponent(slug)}`;
-      window.location.href = `/login?reason=custom-tour&next=${encodeURIComponent(back)}`;
-      return;
-    }
     if (!res.ok) return setError(apiErrorMessage(await res.json().catch(() => ({})), "Could not send your request"));
     setSent(true);
   }
+
+  const chat = whatsappLink(
+    whatsapp,
+    `Hello, I'd like to run ${title} privately.${startDate && endDate ? ` Dates: ${startDate} to ${endDate}.` : ""} Travelers: ${travelers}.`
+  );
 
   if (sent) {
     return (
       <div className="card">
         <h2 className="font-semibold text-pine-800">Request sent</h2>
         <p className="mt-2 text-sm text-stone-600">
-          Thank you. We&apos;ll look at your dates for {title} and reply with a quote. You can follow the request from your dashboard.
+          Thank you. We&apos;ll look at your dates for {title} and reply with a quote. We&apos;ve emailed you a copy.
         </p>
-        <Link href="/dashboard" className="btn-primary mt-4 inline-block">
-          Go to my dashboard
-        </Link>
       </div>
     );
   }
@@ -156,12 +128,19 @@ export default function PrivateDatesForm({
         <textarea id="pd-notes" rows={3} maxLength={1500} value={notes} onChange={(e) => setNotes(e.target.value)} className="input" />
       </div>
 
+      <ContactFields value={contact} onChange={setContact} />
+
       <div aria-live="polite" className="empty:hidden">
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       </div>
       <button type="submit" disabled={busy} className="btn-primary w-full sm:w-auto">
-        {busy ? "Sending…" : "Send request"}
+        {busy ? "Sending…" : "Send request by email"}
       </button>
+      {chat && (
+        <a href={chat} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full text-center sm:ml-3 sm:w-auto">
+          Ask on WhatsApp
+        </a>
+      )}
     </form>
   );
 }

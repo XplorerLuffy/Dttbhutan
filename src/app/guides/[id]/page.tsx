@@ -1,7 +1,7 @@
 import { guideMeta } from "@/lib/metaDescriptions";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import GuideBookingForm from "@/components/booking/GuideBookingForm";
+import EnquireToBook from "@/components/booking/EnquireToBook";
 import ReviewList from "@/components/ReviewList";
 import RatingBadge from "@/components/listing/RatingBadge";
 import DetailGallery from "@/components/listing/DetailGallery";
@@ -143,7 +143,7 @@ export default async function GuideDetailPage({
             </p>
             <p className="text-xs text-stone-500">per day</p>
           </div>
-          <GuideBookingForm guideId={guide.id} />
+          <EnquireToBook title="Book this guide" what={`the guide ${guide.user.name}`} />
         </div>
       </div>
     </div>

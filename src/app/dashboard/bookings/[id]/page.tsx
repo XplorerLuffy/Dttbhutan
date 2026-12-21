@@ -7,9 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import StatusBadge from "@/components/StatusBadge";
 import MessageThread from "@/components/MessageThread";
-import ReviewForm from "@/components/ReviewForm";
 import {
-  CancelBookingButton,
   SetBookingStatusButton,
 } from "@/components/BookingActions";
 import type { Prisma } from "@prisma/client";
@@ -22,7 +20,6 @@ type BookingDetail = Prisma.BookingGetPayload<{
     roomType: { include: { hotel: true } };
     vehicle: { include: { operator: true; gpsDevice: true } };
     trip: true;
-    review: true;
     flightBooking: true;
     itineraryBooking: { include: { itinerary: true } };
     messages: { include: { sender: { select: { name: true; role: true } } } };
@@ -46,7 +43,6 @@ export default async function BookingDetailPage({
       roomType: { include: { hotel: true } },
       vehicle: { include: { operator: true, gpsDevice: true } },
       trip: true,
-      review: true,
       flightBooking: true,
       itineraryBooking: { include: { itinerary: true } },
       messages: {
@@ -57,13 +53,12 @@ export default async function BookingDetailPage({
   });
   if (!booking) notFound();
 
-  const isTraveler = booking.travelerId === user.id;
   const isVendorOwner =
     booking.guide?.userId === user.id ||
     booking.roomType?.hotel.ownerId === user.id ||
     booking.vehicle?.operator.ownerId === user.id;
   const isAdmin = user.role === "ADMIN";
-  if (!isTraveler && !isVendorOwner && !isAdmin) notFound();
+  if (!isVendorOwner && !isAdmin) notFound();
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -105,11 +100,6 @@ export default async function BookingDetailPage({
                 Total: <Money btn={Number(booking.totalPrice)} />
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {isTraveler &&
-                  booking.status !== "CANCELLED" &&
-                  booking.status !== "COMPLETED" && (
-                    <CancelBookingButton bookingId={booking.id} />
-                  )}
                 {(isVendorOwner || isAdmin) && booking.status === "PENDING" && (
                   <SetBookingStatusButton
                     bookingId={booking.id}
@@ -166,11 +156,6 @@ export default async function BookingDetailPage({
             </p>
 
             <div className="mt-4 flex flex-wrap gap-2">
-              {isTraveler &&
-                booking.status !== "CANCELLED" &&
-                booking.status !== "COMPLETED" && (
-                  <CancelBookingButton bookingId={booking.id} />
-                )}
               {(isVendorOwner || isAdmin) && booking.status === "PENDING" && (
                 <SetBookingStatusButton
                   bookingId={booking.id}
@@ -292,24 +277,6 @@ export default async function BookingDetailPage({
           </div>
         )}
 
-        {booking.type !== "FLIGHT" &&
-          booking.status === "COMPLETED" &&
-          isTraveler &&
-          (booking.review ? (
-            <div className="card">
-              <h3 className="font-semibold">Your review</h3>
-              <p className="text-amber-600">
-                {"★".repeat(booking.review.rating)}
-              </p>
-              {booking.review.comment && (
-                <p className="text-sm text-stone-600">
-                  {booking.review.comment}
-                </p>
-              )}
-            </div>
-          ) : (
-            <ReviewForm bookingId={booking.id} />
-          ))}
       </div>
 
       <div>

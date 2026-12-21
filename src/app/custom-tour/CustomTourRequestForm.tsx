@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
 import type { VehicleType } from "@prisma/client";
 import Money from "@/components/Money";
 import { apiErrorMessage } from "@/lib/apiError";
+import { whatsappLink } from "@/lib/whatsapp";
+import ContactFields, { blankContact, type ContactValue } from "./ContactFields";
 
 type Destination = { id: string; name: string };
 type Guide = {
@@ -33,22 +33,23 @@ function nightsOrDays(start: string, end: string) {
   return Math.max(1, Math.round(ms / (1000 * 60 * 60 * 24)));
 }
 
-const DRAFT_KEY = "dtt-custom-tour-draft";
-
 export default function CustomTourRequestForm({
   destinations,
   preselectedDestinationId,
   guides,
   hotels,
   vehicles,
+  whatsapp,
 }: {
+  /** The agency's WhatsApp number; empty hides the link. */
+  whatsapp: string;
   destinations: Destination[];
   preselectedDestinationId?: string;
   guides: Guide[];
   hotels: Hotel[];
   vehicles: Vehicle[];
 }) {
-  const router = useRouter();
+  const [contact, setContact] = useState<ContactValue>(blankContact);
   const [selectedDestinations, setSelectedDestinations] = useState<Set<string>>(
     new Set(preselectedDestinationId ? [preselectedDestinationId] : [])
   );
@@ -63,32 +64,9 @@ export default function CustomTourRequestForm({
   const [vehicleId, setVehicleId] = useState<string>("");
 
   const [error, setError] = useState<string | null>(null);
-  const [needsLogin, setNeedsLogin] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const messageRef = useRef<HTMLDivElement>(null);
-
-  // A visitor who is not logged in is sent to log in when they press Send. Their
-  // answers are kept in this tab (not sent anywhere) and put back on return.
-  useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem(DRAFT_KEY);
-      if (!raw) return;
-      window.sessionStorage.removeItem(DRAFT_KEY);
-      const d = JSON.parse(raw);
-      if (Array.isArray(d.destinations)) setSelectedDestinations(new Set(d.destinations.filter((x: unknown) => typeof x === "string")));
-      if (typeof d.startDate === "string") setStartDate(d.startDate);
-      if (typeof d.endDate === "string") setEndDate(d.endDate);
-      if (Number.isInteger(d.travelers) && d.travelers > 0) setTravelers(d.travelers);
-      if (typeof d.budgetPerPerson === "string") setBudgetPerPerson(d.budgetPerPerson);
-      if (typeof d.notes === "string") setNotes(d.notes);
-      if (typeof d.guideId === "string") setGuideId(d.guideId);
-      if (typeof d.roomTypeId === "string") setRoomTypeId(d.roomTypeId);
-      if (typeof d.vehicleId === "string") setVehicleId(d.vehicleId);
-    } catch {
-      /* no saved draft, or storage is blocked: start with a blank form */
-    }
-  }, []);
 
   function toggleDestination(id: string) {
     setSelectedDestinations((prev) => {
@@ -149,13 +127,12 @@ export default function CustomTourRequestForm({
   const hasAnySelection = Boolean(guideId || roomTypeId || vehicleId);
 
   useEffect(() => {
-    if (error || needsLogin) messageRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [error, needsLogin]);
+    if (error) messageRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    setNeedsLogin(false);
 
     if (selectedDestinations.size === 0) {
       setError("Select at least one destination you'd like to visit.");
@@ -173,6 +150,7 @@ export default function CustomTourRequestForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          contact,
           startDate,
           endDate,
           travelers,
@@ -192,21 +170,6 @@ export default function CustomTourRequestForm({
 
     setIsSubmitting(false);
 
-    if (res.status === 401) {
-      try {
-        window.sessionStorage.setItem(
-          DRAFT_KEY,
-          JSON.stringify({
-            destinations: Array.from(selectedDestinations),
-            startDate, endDate, travelers, budgetPerPerson, notes, guideId, roomTypeId, vehicleId,
-          })
-        );
-      } catch {
-        /* storage blocked: they will have to re-enter after logging in */
-      }
-      window.location.href = `/login?next=${encodeURIComponent("/custom-tour")}&reason=custom-tour`;
-      return;
-    }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setError(apiErrorMessage(data, "Could not send your request"));
@@ -216,6 +179,11 @@ export default function CustomTourRequestForm({
     setSubmitted(true);
   }
 
+  const chat = whatsappLink(
+    whatsapp,
+    `Hello, I'd like a custom Bhutan tour.${startDate && endDate ? ` Dates: ${startDate} to ${endDate}.` : ""} Travelers: ${travelers}.`
+  );
+
   if (submitted) {
     return (
       <div className="card">
@@ -224,11 +192,8 @@ export default function CustomTourRequestForm({
           {hasAnySelection
             ? "Our team will confirm availability for your picks and follow up to finalize the quote."
             : "Our team will review your preferences and follow up with a quote."}{" "}
-          You can see the status of your request from your dashboard.
+          We&apos;ve emailed you a copy.
         </p>
-        <button type="button" onClick={() => router.push("/dashboard")} className="btn-primary mt-4">
-          Go to my dashboard
-        </button>
       </div>
     );
   }
@@ -500,25 +465,18 @@ export default function CustomTourRequestForm({
         )}
         {/* Next to the button, not at the foot of the form: the button sits in
             the side column, and a message further down the page was never seen. */}
+        <ContactFields value={contact} onChange={setContact} />
         <div ref={messageRef} role="alert" aria-live="assertive">
-          {needsLogin && (
-            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-              Please{" "}
-              <Link href="/login" className="font-semibold underline">
-                log in
-              </Link>{" "}
-              (or{" "}
-              <Link href="/register" className="font-semibold underline">
-                create a free account
-              </Link>
-              ) as a traveler to send your request.
-            </p>
-          )}
           {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         </div>
         <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
-          {isSubmitting ? "Sending..." : "Send request"}
+          {isSubmitting ? "Sending..." : "Send request by email"}
         </button>
+        {chat && (
+          <a href={chat} target="_blank" rel="noopener noreferrer" className="btn-secondary block w-full text-center">
+            Ask on WhatsApp
+          </a>
+        )}
       </div>
     </form>
   );

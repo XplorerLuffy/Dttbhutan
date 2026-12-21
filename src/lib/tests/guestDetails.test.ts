@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { applySameAddress, blankGuestDraft, guestDraftToDetails, guestDetailsSchema, guestsValid, resizeGuests, validateGuestDraft } from "../guestDetails";
 
 const rooms = [{ adults: 2, beds: 1 }];
-const person = (n: number) => ({ firstName: ["Pema", "Jean-Luc"][n], lastName: ["Dorji", "O'Neil"][n], dateOfBirth: ["1985-06-15", "1980-01-02"][n], gender: ["F", "M"][n], email: `g${n}@example.com`, street: "12 Main St", unit: "", city: "Thimphu", country: "Bhutan", state: "Thimphu", zip: "11001" });
+const person = (n: number) => ({ firstName: ["Pema", "Jean-Luc"][n], lastName: ["Dorji", "O'Neil"][n], dateOfBirth: ["1985-06-15", "1980-01-02"][n], gender: ["F", "M"][n], email: `g${n}@example.com`, street: "12 Main St", unit: "", city: "Thimphu", country: "Bhutan", state: "Thimphu", zip: "11001", phone: "" });
 const full = () => ({ ...blankGuestDraft(2), guests: [person(0), person(1)], paymentMethod: "BANK_TRANSFER", acceptedTerms: true });
 
 describe("guest details", () => {

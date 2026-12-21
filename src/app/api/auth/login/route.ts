@@ -129,6 +129,11 @@ export async function POST(req: NextRequest) {
     return respond({ error: "Invalid email or password" }, { status: 401 });
   }
 
+  if (user.role === "TRAVELER") {
+    await supabase.auth.signOut({ scope: "local" });
+    return respond({ error: "Customer accounts are no longer needed. Book by email or WhatsApp on any tour page." }, { status: 403 });
+  }
+
   return respond(
     { id: user.id, role: user.role },
     { admin: realm === "admin" ? data.user.id : undefined }

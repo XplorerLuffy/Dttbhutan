@@ -333,6 +333,7 @@ export default async function PackageDetailPage({
             drawerDepartures={drawerDepartures}
             stays={stays}
             phone={company.phone}
+            whatsapp={company.whatsapp}
             tripImage={itinerary.coverPhotoUrl}
             maxTravelers={itinerary.maxGroupSize}
           />
@@ -411,7 +412,6 @@ export default async function PackageDetailPage({
         ]}
       />
       <TripPageHeader
-        itineraryId={itinerary.id}
         title={itinerary.title}
         categoryLabel={categoryLabels[itinerary.category] ?? itinerary.category}
         categoryHref={`/packages?category=${itinerary.category}`}

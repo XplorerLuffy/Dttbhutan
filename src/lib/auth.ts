@@ -93,7 +93,8 @@ async function loadCurrentUser() {
   // The public site never recognises an admin, even one whose login cookie
   // ended up here: admins sign in on their own page, so the public pages (the
   // vendor sign-ups, the nav bar) never see the admin's session.
-  if (user.role === "ADMIN") return null;
+  // Customers have no accounts: a login left over from before reads as signed out.
+  if (user.role === "ADMIN" || user.role === "TRAVELER") return null;
   return user;
 }
 

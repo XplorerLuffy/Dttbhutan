@@ -176,6 +176,7 @@ function travelerRows(details: unknown): { label: string; value: string }[] {
     const rows = [
       { label: "Guests", value: d.guests.map((g) => `${g.firstName} ${g.lastName} (${g.email})`).join("; ") },
       roomRow,
+      ...(d.guests[0].phone ? [{ label: "Phone / WhatsApp", value: d.guests[0].phone }] : []),
       { label: "Lead guest address", value: [d.guests[0].street, d.guests[0].unit, d.guests[0].city, d.guests[0].state, d.guests[0].zip, d.guests[0].country].filter(Boolean).join(", ") },
       { label: "Will pay by", value: PAYMENT_LABEL[d.paymentMethod] },
     ];

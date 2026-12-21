@@ -15,7 +15,6 @@ async function assertParticipant(bookingId: string, userId: string) {
   if (!booking) return null;
 
   const isParticipant =
-    booking.travelerId === userId ||
     booking.guide?.userId === userId ||
     booking.roomType?.hotel.ownerId === userId ||
     booking.vehicle?.operator.ownerId === userId;

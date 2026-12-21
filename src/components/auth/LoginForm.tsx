@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { dashboardPathForRole } from "@/lib/roles";
-import { safeNextPath } from "@/lib/safeNext";
 import type { Role } from "@prisma/client";
 
 /**
@@ -25,10 +24,6 @@ export default function LoginForm({ admin = false }: { admin?: boolean }) {
     const q = new URLSearchParams(window.location.search);
     if (q.get("expired")) {
       setNotice("For security, you were signed out after a period of inactivity. Please log in again.");
-    } else if (q.get("reason") === "booking") {
-      setNotice("Log in or create an account to book this trip. You'll choose your guests and rooms next.");
-    } else if (q.get("reason") === "custom-tour") {
-      setNotice("Log in to send your custom tour request. Your trip details are saved and will be waiting for you.");
     }
   }, []);
 
@@ -60,15 +55,6 @@ export default function LoginForm({ admin = false }: { admin?: boolean }) {
       // Drop ?expired so the notice doesn't come back on the next refresh.
       router.replace(window.location.pathname);
     } else {
-      // Someone sent here from a trip's "Book Now" goes back to that trip, but
-      // only a traveler: an operator or guide has a dashboard of their own.
-      const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
-      if (next && data.role === "TRAVELER") {
-        // A full page load, not an in-app navigation: the trip page opens the booking
-        // panel from the address it loads with, which must already be the trip's.
-        window.location.assign(next);
-        return;
-      }
       router.push(dashboardPathForRole(data.role as Role));
     }
     router.refresh();

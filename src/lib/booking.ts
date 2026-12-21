@@ -78,7 +78,7 @@ export async function createBooking(travelerId: string, input: BookingInput) {
         select: { reference: true },
       });
       if (already) {
-        throw new BookingConflictError(`You already have a booking for this departure (${already.reference}). You can see it in My trips.`);
+        throw new BookingConflictError("We already have a booking request for these dates from this email address. We'll be in touch; message us if you need to change it.");
       }
     }
     

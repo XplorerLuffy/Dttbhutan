@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { singleSupplement } from "@/lib/pricing";
 import { startOfToday } from "date-fns";
-import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteContent } from "@/lib/content";
 import { resolveDepartureBooking } from "@/lib/departureBooking";
@@ -15,9 +14,8 @@ export const metadata: Metadata = { title: "Book your trip", robots: { index: fa
 
 /**
  * The booking page: guests, then payment. Reached from the Select Guests & Rooms
- * panel with `?departure=…&rooms=2.1,1.1` (adults.beds per room). Booking needs a
- * traveler account, so anyone else is sent to log in and brought back to the
- * tour with the panel open. Nothing here trusts the address: the departure,
+ * panel with `?departure=…&rooms=2.1,1.1` (adults.beds per room). No account is
+ * needed. Nothing here trusts the address: the departure,
  * its price and the room layout are all checked again.
  */
 export default async function BookPage({
@@ -32,11 +30,6 @@ export default async function BookPage({
 
   const tourBack = `/packages/${slug}`;
   const rooms = parseRoomsParam(roomsParam);
-  const back = `${tourBack}?departure=${encodeURIComponent(departureId ?? "")}&adults=${rooms?.reduce((n, r) => n + r.adults, 0) ?? 2}&rooms=${rooms?.length ?? 1}&book=1#dates`;
-
-  const user = await getCurrentUser();
-  if (!user || user.role !== "TRAVELER") redirect(`/login?reason=booking&next=${encodeURIComponent(back)}`);
-
   const itinerary = await prisma.itinerary.findUnique({
     where: { slug },
     select: { id: true, title: true, slug: true, status: true, coverPhotoUrl: true, durationDays: true, pricePerPerson: true, priceUsd: true, singlePricePerPerson: true, singlePriceUsd: true, maxGroupSize: true },
@@ -83,7 +76,7 @@ export default async function BookPage({
       }}
       rooms={rooms}
       paymentCopy={paymentCopy}
-      lead={{ name: user.name, email: user.email }}
+      whatsapp={content("company.whatsapp") || content("company.phone")}
     />
   );
 }

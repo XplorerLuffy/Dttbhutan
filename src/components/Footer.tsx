@@ -40,6 +40,7 @@ export default async function Footer() {
               { href: "/vendor/guide/register", label: "Apply as a guide" },
               { href: "/vendor/hotel/register", label: "Register your hotel" },
               { href: "/vendor/transport/register", label: "Register as a transport operator" },
+              { href: "/login", label: "Partner log in" },
             ]}
           />
           <FooterColumn
@@ -49,13 +50,6 @@ export default async function Footer() {
               { href: "/contact", label: "Contact" },
               { href: "/faq", label: "FAQ" },
               { href: "/travel-guide", label: "Travel guide" },
-            ]}
-          />
-          <FooterColumn
-            title="Account"
-            links={[
-              { href: "/login", label: "Log in" },
-              { href: "/register", label: "Sign up" },
             ]}
           />
         </div>

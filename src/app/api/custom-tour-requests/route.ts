@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { findOrCreateCustomer } from "@/lib/guestCustomer";
+import { clientIp, createRateLimiter } from "@/lib/rateLimit";
 import { prisma } from "@/lib/prisma";
 import { customTourRequestSchema } from "@/lib/validation";
 import { CustomTourSelectionError, priceCustomTourSelection } from "@/lib/customTour";
 import { notifyCustomTourRequested } from "@/lib/email/notify";
 
+/** Open to the public (customers have no accounts), so it is rate limited per address. */
+const limited = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 5 });
+
 export async function POST(req: NextRequest) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Log in to request a custom tour" }, { status: 401 });
-  if (user.role !== "TRAVELER") {
-    return NextResponse.json({ error: "Only traveler accounts can request a custom tour" }, { status: 403 });
+  if (limited(clientIp(req))) {
+    return NextResponse.json({ error: "Too many requests. Please wait a few minutes, or message us on WhatsApp." }, { status: 429 });
   }
 
   const body = await req.json().catch(() => null);
@@ -17,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
-  const { destinationIds: chosenDestinations, itineraryId, guideId, roomTypeId, vehicleId, ...rest } = parsed.data;
+  const { contact, destinationIds: chosenDestinations, itineraryId, guideId, roomTypeId, vehicleId, ...rest } = parsed.data;
 
   // A private-dates request is for one published package: its places come from the package,
   // and the team is told which one in the note.
@@ -49,10 +51,12 @@ export async function POST(req: NextRequest) {
     throw err;
   }
 
+  const customer = await findOrCreateCustomer(contact);
+  if (contact.phone) rest.notes = [rest.notes?.trim(), `Phone/WhatsApp: ${contact.phone}`].filter(Boolean).join(" ");
   const request = await prisma.customTourRequest.create({
     data: {
       ...rest,
-      travelerId: user.id,
+      travelerId: customer.id,
       destinations: { connect: destinationIds.map((id) => ({ id })) },
       guideId,
       roomTypeId,
@@ -65,5 +69,5 @@ export async function POST(req: NextRequest) {
 
   await notifyCustomTourRequested(request.id);
 
-  return NextResponse.json(request, { status: 201 });
+  return NextResponse.json({ id: request.id }, { status: 201 });
 }

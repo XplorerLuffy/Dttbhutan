@@ -28,7 +28,7 @@ export default function TravelerDetailsCard({ details }: { details: unknown }) {
                 <span className="ml-2 text-xs font-normal text-stone-500">Room {roomFor[i]}</span>
               </p>
               <p className="text-xs text-stone-600">
-                Born {g.dateOfBirth} · {g.gender === "F" ? "Female" : "Male"} · {g.email}
+                Born {g.dateOfBirth} · {g.gender === "F" ? "Female" : "Male"} · {g.email}{g.phone ? ` · ${g.phone}` : ""}
               </p>
               <p className="text-xs text-stone-600">
                 {[g.street, g.unit, g.city, g.state, g.zip, g.country].filter(Boolean).join(", ")}

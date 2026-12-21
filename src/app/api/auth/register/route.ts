@@ -37,7 +37,9 @@ export async function POST(req: NextRequest) {
   const email = parsed.data.email.trim().toLowerCase();
 
   const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
+  // A customer's contact record (made by a booking, no login) doesn't stop the same person
+  // becoming a partner: the record is turned into their account.
+  if (existing && (existing.authId || existing.role !== "TRAVELER")) {
     return NextResponse.json(
       { error: "An account with this email already exists" },
       { status: 409 }
@@ -67,9 +69,10 @@ export async function POST(req: NextRequest) {
 
   let user;
   try {
-    user = await prisma.user.create({
-      data: { name, email, authId: created.user.id, phone, role },
-    });
+    const data = { name, email, authId: created.user.id, phone, role };
+    user = existing
+      ? await prisma.user.update({ where: { id: existing.id }, data })
+      : await prisma.user.create({ data });
   } catch (err) {
     await admin.auth.admin.deleteUser(created.user.id);
     throw err;

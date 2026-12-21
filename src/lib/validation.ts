@@ -8,7 +8,7 @@ export const registerSchema = z.object({
   phone: z.string().max(30).optional(),
   // No GUIDE: guides apply first (guideApplicationSchema) and only get a
   // login once an admin approves them.
-  role: z.enum(["TRAVELER", "HOTEL_OPERATOR", "TRANSPORT_OPERATOR"]),
+  role: z.enum(["HOTEL_OPERATOR", "TRANSPORT_OPERATOR"]),
 });
 
 export const loginSchema = z.object({
@@ -63,29 +63,6 @@ export const adminAccountSchema = z
 export const categoryLabelSchema = z.object({
   label: z.string().trim().min(2, "Enter a name of at least 2 characters").max(40, "Keep the name under 40 characters"),
 });
-
-/** A traveler editing their own name and phone from Profile & Settings. */
-export const travelerProfileSchema = z.object({
-  name: z.string().trim().min(2, "Enter your full name").max(100, "That name is too long"),
-  // Blank clears it. Loose on purpose: numbers come with country codes, spaces and dashes.
-  phone: z
-    .string()
-    .trim()
-    .max(30, "That phone number is too long")
-    .regex(/^[\d+()\s.-]*$/, "Use digits, spaces and + ( ) - only")
-    .optional()
-    .default(""),
-});
-
-/** A signed-in person changing their password; the current one is the gate. */
-export const passwordChangeSchema = z
-  .object({
-    currentPassword: z.string().min(1, "Enter your current password"),
-    newPassword: strongPasswordSchema,
-    confirmPassword: z.string(),
-  })
-  .refine((d) => d.newPassword === d.confirmPassword, { message: "The two new passwords do not match", path: ["confirmPassword"] })
-  .refine((d) => d.newPassword !== d.currentPassword, { message: "The new password is the same as the current one", path: ["newPassword"] });
 
 export const guideProfileSchema = z.object({
   licenseNumber: z.string().min(3).max(50),
@@ -363,6 +340,12 @@ export const customTourRequestSchema = z
     notes: z.string().max(2000).optional(),
     // Not needed for a private-dates request on a package: its places come from the package.
     destinationIds: z.array(z.string().min(1)).default([]),
+    /** Who to reply to; customers have no accounts. */
+    contact: z.object({
+      name: z.string().trim().min(2, "Please tell us your name").max(100),
+      email: z.string().trim().email("That doesn't look like an email address").max(200),
+      phone: z.string().trim().max(40).optional().default(""),
+    }),
     /** Set when the request is for one package on dates of the traveler's own. */
     itineraryId: z.string().min(1).max(64).optional(),
     guideId: z.string().min(1).optional(),

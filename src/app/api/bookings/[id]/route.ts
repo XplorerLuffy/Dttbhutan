@@ -37,23 +37,14 @@ export async function PATCH(
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
 
-  const isTraveler = booking.travelerId === user.id;
   const isVendorOwner =
     booking.guide?.userId === user.id ||
     booking.roomType?.hotel.ownerId === user.id ||
     booking.vehicle?.operator.ownerId === user.id;
   const isAdmin = user.role === "ADMIN";
 
-  if (!isTraveler && !isVendorOwner && !isAdmin) {
+  if (!isVendorOwner && !isAdmin) {
     return NextResponse.json({ error: "Not authorized" }, { status: 403 });
-  }
-
-  // Travelers may only cancel; confirming/completing is a vendor or admin action.
-  if (isTraveler && !isVendorOwner && !isAdmin && parsed.data.status !== "CANCELLED") {
-    return NextResponse.json(
-      { error: "Travelers can only cancel a booking" },
-      { status: 403 }
-    );
   }
 
   // A tour is completed once it is over, not before: no one, admin included, can finish it early.

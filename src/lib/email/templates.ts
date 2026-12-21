@@ -164,7 +164,6 @@ export function bookingReceivedToTraveler(input: {
         { label: "Total", value: input.total },
         { label: "Status", value: input.pending ? "Awaiting confirmation" : "Confirmed" },
       ],
-      cta: { label: "View your booking", href: `${siteUrl()}/dashboard/bookings` },
       outro: "Questions about this trip? Just reply to this email and our team will pick it up.",
     }
   );
@@ -243,7 +242,7 @@ export function bookingStatusToTraveler(input: {
     COMPLETED: {
       subject: `Trip complete — ${input.what}`,
       heading: "Thanks for travelling with us",
-      intro: "Your trip is marked complete. We'd love to hear how it went — a review helps other travelers and helps our guides and hotels.",
+      intro: "Your trip is marked complete. We'd love to hear how it went — just reply to this email.",
       outro: "Kadrinchhey la — thank you, and we hope to see you in Bhutan again.",
     },
   }[input.status];
@@ -257,7 +256,6 @@ export function bookingStatusToTraveler(input: {
       { label: "Dates", value: input.dates },
       { label: "Status", value: input.status.charAt(0) + input.status.slice(1).toLowerCase() },
     ],
-    cta: { label: "View your booking", href: `${siteUrl()}/dashboard/bookings` },
     outro: copy.outro,
   });
 }

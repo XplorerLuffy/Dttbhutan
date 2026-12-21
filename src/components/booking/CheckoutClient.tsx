@@ -18,6 +18,8 @@ import {
   type GuestDraft,
 } from "@/lib/guestDetails";
 import { roomsToParam } from "@/lib/guestRooms";
+import { formatUsd } from "@/lib/currency";
+import { whatsappLink } from "@/lib/whatsapp";
 import { PAYMENT_LABEL, PAYMENT_METHODS, isPaymentMethod, type PaymentCopy } from "@/lib/payment";
 
 type Props = {
@@ -29,7 +31,8 @@ type Props = {
   departure: { id: string; startDate: string; endDate: string; price: number; priceUsd?: number | null; supplement?: number; supplementUsd?: number | null };
   rooms: { adults: number; beds: number }[];
   paymentCopy: PaymentCopy;
-  lead: { name: string; email: string };
+  /** The agency's WhatsApp number; empty hides the button. */
+  whatsapp: string;
 };
 
 type Step = "guests" | "payment";
@@ -45,7 +48,7 @@ function dates(start: string, end: string) {
   return `${format(a, "MMM dd")} - ${format(b, "MMM dd, yyyy")} (${format(a, "EEE")}-${format(b, "EEE")})`;
 }
 
-export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage, durationDays, departure, rooms, paymentCopy, lead }: Props) {
+export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage, durationDays, departure, rooms, paymentCopy, whatsapp }: Props) {
   const travelers = rooms.reduce((n, r) => n + r.adults, 0);
   const tourHref = `/packages/${slug}?departure=${departure.id}&adults=${travelers}&rooms=${rooms.length}&book=1#dates`;
 
@@ -58,16 +61,9 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
   const loaded = useRef(false);
   const guestsRef = useRef<HTMLDivElement>(null);
 
-  // Back from a reload or the login page: what was typed, and the account's name for guest 1.
+  // Back from a reload: what was typed.
   useEffect(() => {
-    const saved = loadGuestDraft(departure.id);
-    const base = resizeGuests(saved ?? blankGuestDraft(travelers), travelers);
-    const [first = "", ...rest] = lead.name.trim().split(/\s+/);
-    const g0 = base.guests[0];
-    if (g0 && !g0.firstName && !g0.lastName) {
-      base.guests = base.guests.map((g, i) => (i === 0 ? { ...g, firstName: first, lastName: rest.join(" "), email: g.email || lead.email } : g));
-    }
-    setDraftState(base);
+    setDraftState(resizeGuests(loadGuestDraft(departure.id) ?? blankGuestDraft(travelers), travelers));
     loaded.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -126,8 +122,6 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
       clearGuestDraft(departure.id);
       setSent({ id: result.id, reference: result.reference });
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (result.kind === "login") {
-      window.location.href = `/login?reason=booking&next=${encodeURIComponent(tourHref)}`;
     } else setProblem(result.message);
   }
 
@@ -136,6 +130,28 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
   const singleRooms = rooms.filter((r) => r.adults === 1).length;
   const total = roomsTotal(rooms, departure.price, supplement);
   const totalUsd = departure.priceUsd == null ? null : roomsTotal(rooms, departure.priceUsd, departure.supplementUsd ?? 0);
+
+  const guest1 = draft.guests[0];
+  const leadName = [guest1?.firstName, guest1?.lastName].filter(Boolean).join(" ");
+  const price = totalUsd != null ? formatUsd(totalUsd) : `Nu. ${Math.round(total).toLocaleString("en-US")}`;
+  const chatHref = whatsappLink(
+    whatsapp,
+    [
+      `Hello, I'd like to book ${tripTitle}.`,
+      `Dates: ${dates(departure.startDate, departure.endDate)}`,
+      `Guests: ${travelers}, rooms: ${rooms.length}`,
+      `Estimated total: ${price}`,
+      leadName ? `Name: ${leadName}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n")
+  );
+  const whatsappButton = (text: string) =>
+    chatHref && (
+      <a href={chatHref} target="_blank" rel="noopener noreferrer" className="mx-auto block w-fit rounded-full border-2 border-emerald-700 px-6 py-2 text-xs font-bold uppercase tracking-wider text-emerald-800 transition-colors hover:bg-emerald-50">
+        {text}
+      </a>
+    );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -186,11 +202,16 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
                               </div>
                               {e(`guests.${i}.gender`) && <p className="mt-1 text-xs text-red-600">{e(`guests.${i}.gender`)}</p>}
                             </div>
-                            <div className="sm:col-span-2">
+                            <div className={i === 0 ? undefined : "sm:col-span-2"}>
                               <Field id={`g${i}-email`} text="Email" error={e(`guests.${i}.email`)}>
                                 <input id={`g${i}-email`} type="email" className={cls(e(`guests.${i}.email`))} placeholder="example@gmail.com" autoComplete={i === 0 ? "email" : "off"} value={g.email} onChange={(ev) => setGuest(i, { email: ev.target.value })} aria-invalid={Boolean(e(`guests.${i}.email`))} />
                               </Field>
                             </div>
+                            {i === 0 && (
+                              <Field id="g0-phone" text="Phone / WhatsApp" optional error={e("guests.0.phone")}>
+                                <input id="g0-phone" type="tel" className={cls(e("guests.0.phone"))} placeholder="+975 17 123 456" autoComplete="tel" value={g.phone} onChange={(ev) => setGuest(0, { phone: ev.target.value })} aria-invalid={Boolean(e("guests.0.phone"))} />
+                              </Field>
+                            )}
                             {same ? (
                               <p className="text-sm text-stone-600 sm:col-span-2">Same address as Guest 1.</p>
                             ) : (
@@ -282,8 +303,9 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
                       {problem && <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{problem}</p>}
                     </div>
                     <button type="button" onClick={confirm} disabled={sending} className="mx-auto block rounded-full bg-brand-900 px-9 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-stone-300">
-                      {sending ? "Booking…" : "Confirm booking"}
+                      {sending ? "Sending…" : "Send booking by email"}
                     </button>
+                    {whatsappButton("Book on WhatsApp instead")}
                   </div>
                 )}
               </section>
@@ -333,6 +355,7 @@ export default function CheckoutClient({ slug, itineraryId, tripTitle, tripImage
                   <dd><Money btn={0} /></dd>
                 </div>
               </dl>
+              {!sent && chatHref && <div className="mt-3">{whatsappButton("Book on WhatsApp")}</div>}
               <p className="mt-3 text-[11px] leading-snug text-stone-600">
                 Nothing is charged on the site. We confirm availability and the final price by email, then you pay the way you choose.
               </p>
@@ -400,9 +423,6 @@ function Confirmation({ sent, method, copy, tripTitle, startDate, endDate, trave
         <p className="mt-1 text-sm leading-relaxed text-stone-800">{copy.next}</p>
         {method && <p className="mt-1.5 text-sm leading-relaxed text-stone-700">{copy.methods[method]}</p>}
       </div>
-      <Link href={`/dashboard/bookings/${sent.id}`} className="inline-block rounded-full border border-brand-800 px-5 py-2.5 text-sm font-semibold text-brand-900 transition-colors hover:bg-brand-50">
-        View it in My trips →
-      </Link>
     </div>
   );
 }

@@ -41,6 +41,14 @@ export const guestSchema = z.object({
   country: z.string().refine((v) => COUNTRIES.includes(v), "Country is required"),
   state: required("State/Province", 80),
   zip: z.string().trim().max(20, "Zip code is too long").optional().default(""),
+  /** Phone or WhatsApp number; asked of the first guest so the agency can reach them. */
+  phone: z
+    .string()
+    .trim()
+    .max(30, "That phone number is too long")
+    .regex(/^[\d+()\s.-]*$/, "Use digits, spaces and + ( ) - only")
+    .optional()
+    .default(""),
 });
 
 const roomLayoutSchema = z.object({
@@ -76,6 +84,7 @@ export type GuestDraft = {
     country: string;
     state: string;
     zip: string;
+    phone: string;
   }[];
   /** Per guest: copy guest 1's address into this one and keep it in step. */
   sameAddress: boolean[];
@@ -83,7 +92,7 @@ export type GuestDraft = {
   acceptedTerms: boolean;
 };
 
-export const blankGuest = () => ({ firstName: "", lastName: "", dateOfBirth: "", gender: "", email: "", street: "", unit: "", city: "", country: "", state: "", zip: "" });
+export const blankGuest = () => ({ firstName: "", lastName: "", dateOfBirth: "", gender: "", email: "", street: "", unit: "", city: "", country: "", state: "", zip: "", phone: "" });
 
 export const blankGuestDraft = (count: number): GuestDraft => ({
   guests: Array.from({ length: count }, blankGuest),

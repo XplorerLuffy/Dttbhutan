@@ -1,7 +1,7 @@
 import { operatorAlt, vehicleAlt, vehicleMeta } from "@/lib/metaDescriptions";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import VehicleBookingForm from "@/components/booking/VehicleBookingForm";
+import EnquireToBook from "@/components/booking/EnquireToBook";
 import ReviewList from "@/components/ReviewList";
 import RatingBadge from "@/components/listing/RatingBadge";
 import DetailGallery from "@/components/listing/DetailGallery";
@@ -159,7 +159,7 @@ export default async function VehicleDetailPage({
               )}
             </p>
           </div>
-          <VehicleBookingForm vehicleId={vehicle.id} />
+          <EnquireToBook title="Book this vehicle" what={`the ${VEHICLE_NAME[vehicle.type] ?? vehicle.type} from ${vehicle.operator.businessName}`} />
         </div>
       </div>
     </div>

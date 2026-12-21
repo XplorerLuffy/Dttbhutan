@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { customTourRequestSchema } from "../validation";
 
-const dates = { startDate: "2027-03-01", endDate: "2027-03-07", travelers: 2 };
+const contact = { name: "Pema Dorji", email: "p@example.com" };
+const dates = { contact, startDate: "2027-03-01", endDate: "2027-03-07", travelers: 2 };
 
 describe("custom tour request", () => {
   it("the full form still needs at least one destination", () => {
@@ -19,5 +20,10 @@ describe("custom tour request", () => {
     assert.equal(customTourRequestSchema.safeParse({ ...dates, itineraryId: "i", endDate: "2027-03-01" }).success, false);
     assert.equal(customTourRequestSchema.safeParse({ ...dates, itineraryId: "i", travelers: 0 }).success, false);
     assert.equal(customTourRequestSchema.safeParse({ ...dates, itineraryId: "i", travelers: 31 }).success, false);
+  });
+  it("needs a name and a real email to reply to", () => {
+    assert.equal(customTourRequestSchema.safeParse({ ...dates, itineraryId: "i", contact: undefined }).success, false);
+    assert.equal(customTourRequestSchema.safeParse({ ...dates, itineraryId: "i", contact: { name: "P", email: "p@example.com" } }).success, false);
+    assert.equal(customTourRequestSchema.safeParse({ ...dates, itineraryId: "i", contact: { name: "Pema", email: "nope" } }).success, false);
   });
 });

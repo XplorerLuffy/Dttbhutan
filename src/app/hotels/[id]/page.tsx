@@ -2,7 +2,7 @@ import { hotelMeta } from "@/lib/metaDescriptions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import HotelBookingForm from "@/components/booking/HotelBookingForm";
+import EnquireToBook from "@/components/booking/EnquireToBook";
 import ReviewList from "@/components/ReviewList";
 import RatingBadge from "@/components/listing/RatingBadge";
 import DetailGallery from "@/components/listing/DetailGallery";
@@ -151,7 +151,7 @@ export default async function HotelDetailPage({
                 </p>
                 <p className="text-xs text-stone-500">per night</p>
               </div>
-              <HotelBookingForm roomTypeId={rt.id} />
+              <EnquireToBook title="Book this room" what={`the ${rt.name} at ${hotel.name}`} />
             </div>
           ))}
         </div>

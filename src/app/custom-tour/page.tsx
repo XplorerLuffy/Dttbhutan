@@ -1,6 +1,6 @@
 import { pageMetadata } from "@/lib/pageMeta";
 import { prisma } from "@/lib/prisma";
-import { getSiteContent } from "@/lib/content";
+import { getCompany, getSiteContent } from "@/lib/content";
 import CustomTourRequestForm from "./CustomTourRequestForm";
 import PrivateDatesForm from "./PrivateDatesForm";
 
@@ -8,6 +8,11 @@ import type { Metadata } from "next";
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("customTour", "/custom-tour");
+}
+
+async function agencyWhatsapp() {
+  const company = await getCompany();
+  return company.whatsapp || company.phone;
 }
 
 export default async function CustomTourPage({
@@ -32,8 +37,8 @@ export default async function CustomTourPage({
           <PrivateDatesForm
             itineraryId={pkg.id}
             title={pkg.title}
-            slug={pkg.slug}
             durationDays={pkg.durationDays}
+            whatsapp={await agencyWhatsapp()}
             defaultTravelers={Number.isInteger(start) && start >= 1 && start <= 30 ? start : 2}
           />
         </div>
@@ -64,6 +69,7 @@ export default async function CustomTourPage({
   ]);
 
   const content = await getSiteContent();
+  const company = await getCompany();
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -73,6 +79,7 @@ export default async function CustomTourPage({
       )}
 
       <CustomTourRequestForm
+        whatsapp={company.whatsapp || company.phone}
         destinations={destinations}
         preselectedDestinationId={destination}
         guides={guides.map((g) => ({

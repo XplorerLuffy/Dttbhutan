@@ -5,11 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AuthLayout from "@/components/auth/AuthLayout";
 import { apiErrorMessage } from "@/lib/apiError";
-import { safeNextPath } from "@/lib/safeNext";
-import CarryNextLink from "@/components/auth/CarryNextLink";
 
 const ROLE_OPTIONS = [
-  { value: "TRAVELER", label: "Traveler — booking a trip" },
   { value: "HOTEL_OPERATOR", label: "Hotel / homestay operator" },
   { value: "TRANSPORT_OPERATOR", label: "Transport operator (vehicles & drivers)" },
 ] as const;
@@ -21,7 +18,7 @@ const vendorRegisterPath: Record<string, string> = {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [role, setRole] = useState<(typeof ROLE_OPTIONS)[number]["value"]>("TRAVELER");
+  const [role, setRole] = useState<(typeof ROLE_OPTIONS)[number]["value"]>("HOTEL_OPERATOR");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -68,20 +65,13 @@ export default function RegisterPage() {
       return;
     }
 
-    // A traveler who came from a trip's "Book Now" returns to that trip.
-    const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
-    if (role === "TRAVELER" && next) {
-      // Full page load so the trip page opens the booking panel from its own address.
-      window.location.assign(next);
-      return;
-    }
     router.push(vendorRegisterPath[role] ?? "/dashboard");
     router.refresh();
   }
 
   return (
     <AuthLayout variant="welcome">
-      <h1 className="mb-1 text-center text-2xl font-bold">Create your account</h1>
+      <h1 className="mb-1 text-center text-2xl font-bold">Become a partner</h1>
       <p className="mb-6 text-center text-sm text-stone-600">
         Hotels and transport operators go through an admin approval step before their
         listing goes live.{" "}
@@ -158,9 +148,9 @@ export default function RegisterPage() {
 
       <p className="mt-4 text-center text-sm text-stone-600">
         Already have an account?{" "}
-        <CarryNextLink href="/login" className="text-brand-700 hover:underline">
+        <Link href="/login" className="text-brand-700 hover:underline">
           Log in
-        </CarryNextLink>
+        </Link>
       </p>
     </AuthLayout>
   );
