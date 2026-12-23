@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { guideApplicationSchema } from "@/lib/validation";
 import { notifyGuideApplication } from "@/lib/email/notify";
 import { clientIp, createRateLimiter } from "@/lib/rateLimit";
+import { isContactRecord } from "@/lib/contactRecord";
 
 /**
  * A tour guide applies to join — with no account and no password.
@@ -64,13 +65,17 @@ export async function POST(req: NextRequest) {
 
   try {
     const guide = await prisma.$transaction(async (tx) => {
-      // Any existing account with this email — a traveller, a hotel, the
-      // admin, another guide — blocks the application. It is never attached
-      // to: that would give a stranger a listing on someone else's account.
-      if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
-        throw new EmailInUse();
-      }
-      const user = await tx.user.create({ data: { email, name, phone, role: "GUIDE" } });
+      // Any existing account with this email — a hotel, the admin, another
+      // guide, anyone with a login — blocks the application. It is never
+      // attached to: that would give a stranger a listing on someone else's
+      // account. A customer's contact record is not an account, so it becomes
+      // the applicant's; the login link only ever goes to that address.
+      const existing = await tx.user.findUnique({ where: { email }, select: { id: true, role: true, authId: true } });
+      if (existing && !isContactRecord(existing)) throw new EmailInUse();
+      const data = { name, phone, role: "GUIDE" as const };
+      const user = existing
+        ? await tx.user.update({ where: { id: existing.id }, data })
+        : await tx.user.create({ data: { email, ...data } });
       return tx.guideProfile.create({
         data: {
           userId: user.id,

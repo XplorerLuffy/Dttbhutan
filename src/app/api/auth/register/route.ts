@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { createSupabaseServerClient, isSupabaseAuthConfigured } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { registerSchema } from "@/lib/validation";
+import { isContactRecord } from "@/lib/contactRecord";
 
 /**
  * Creates an account in Supabase Auth and the profile row that belongs to it.
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
   const existing = await prisma.user.findUnique({ where: { email } });
   // A customer's contact record (made by a booking, no login) doesn't stop the same person
   // becoming a partner: the record is turned into their account.
-  if (existing && (existing.authId || existing.role !== "TRAVELER")) {
+  if (existing && !isContactRecord(existing)) {
     return NextResponse.json(
       { error: "An account with this email already exists" },
       { status: 409 }

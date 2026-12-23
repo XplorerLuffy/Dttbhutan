@@ -175,7 +175,7 @@ const PRIVACY_DEFAULTS: SectionDraft[] = [
   {
     group: null,
     heading: "1. What we collect",
-    body: "We collect only what we need to arrange and run your trip:\n\n- **Account details** — your name, email address, phone number and password (stored only as a cryptographic hash, never in readable form).\n- **Booking details** — travel dates, party size, the guides, rooms, vehicles or packages you book, and any notes or requirements you send us.\n- **Visa and travel document details** — passport information required by the Government of Bhutan to process your visa.\n- **Messages** — enquiries you send, and messages exchanged with providers about a booking.\n- **Reviews and photos** you choose to publish.\n- **Vehicle location data** from GPS devices during your trip, used to verify trip distance and to power live tracking.",
+    body: "We collect only what we need to arrange and run your trip:\n\n- **Contact details** — your name, email address and phone number. No account is needed to book. Partners who log in also have a password (stored only as a cryptographic hash, never in readable form).\n- **Booking details** — travel dates, party size, the guides, rooms, vehicles or packages you book, and any notes or requirements you send us.\n- **Visa and travel document details** — passport information required by the Government of Bhutan to process your visa.\n- **Messages** — enquiries you send, and messages exchanged with providers about a booking.\n- **Photos and listing details** that partners choose to publish.\n- **Vehicle location data** from GPS devices during your trip, used to verify trip distance and to power live tracking.",
   },
   {
     group: null,
@@ -185,7 +185,7 @@ const PRIVACY_DEFAULTS: SectionDraft[] = [
   {
     group: null,
     heading: "3. Who we share it with",
-    body: "Only where it's needed to deliver your trip:\n\n- **Guides, hotels and transport operators** you have booked — they receive the details needed to provide the service, not your full account history.\n- **Government of Bhutan authorities** — for visa processing and the Sustainable Development Fee, as required by law.\n- **Airlines and flight booking partners**, where we book flights for you.\n- **Service providers that run our systems** — hosting, database and email delivery. They process data on our instructions only.",
+    body: "Only where it's needed to deliver your trip:\n\n- **Guides, hotels and transport operators** you have booked — they receive the details needed to provide the service, not your full booking history.\n- **Government of Bhutan authorities** — for visa processing and the Sustainable Development Fee, as required by law.\n- **Airlines and flight booking partners**, where we book flights for you.\n- **Service providers that run our systems** — hosting, database and email delivery. They process data on our instructions only.",
   },
   {
     group: null,
@@ -195,7 +195,7 @@ const PRIVACY_DEFAULTS: SectionDraft[] = [
   {
     group: null,
     heading: "5. How long we keep it",
-    body: "Booking and financial records are retained for ==7 years== to meet accounting and tax requirements. Account data is kept while your account is open. Enquiries that don't become bookings are kept for ==24 months==. GPS location data is retained for ==12 months== after the trip, for billing verification and dispute resolution.",
+    body: "Booking and financial records are retained for ==7 years== to meet accounting and tax requirements. Partner account data is kept while the account is open. Enquiries that don't become bookings are kept for ==24 months==. GPS location data is retained for ==12 months== after the trip, for billing verification and dispute resolution.",
   },
   {
     group: null,
@@ -205,7 +205,7 @@ const PRIVACY_DEFAULTS: SectionDraft[] = [
   {
     group: null,
     heading: "7. Cookies",
-    body: "We use cookies that are necessary for the site to work — keeping you signed in and holding your session securely. Your currency preference is stored locally in your own browser and never sent to us. We do not use advertising or third-party tracking cookies.",
+    body: "We use cookies that are necessary for the site to work — keeping partners who log in signed in and holding their session securely. Your currency preference is stored locally in your own browser and never sent to us. We do not use advertising or third-party tracking cookies.",
   },
   {
     group: null,
@@ -215,7 +215,7 @@ const PRIVACY_DEFAULTS: SectionDraft[] = [
   {
     group: null,
     heading: "9. Children",
-    body: "Accounts are for adults. Children travel as part of a booking made by an adult, and we collect their details only as needed for visas and trip arrangements.",
+    body: "Bookings are made by adults. Children travel as part of a booking made by an adult, and we collect their details only as needed for visas and trip arrangements.",
   },
   {
     group: null,
@@ -228,7 +228,7 @@ const CANCELLATION_DEFAULTS: SectionDraft[] = [
   {
     group: null,
     heading: "1. Cancelling a booking",
-    body: "You can cancel a booking from your dashboard or by contacting us. The refund you receive depends on how far before your departure date we receive the cancellation. The date we receive written notice is the date used, not the date you decided.\n\n{{cancellation-tiers}}",
+    body: "You can cancel a booking by contacting us by email or WhatsApp. The refund you receive depends on how far before your departure date we receive the cancellation. The date we receive written notice is the date used, not the date you decided.\n\n{{cancellation-tiers}}",
   },
   {
     group: null,

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import type { vendorContactSchema } from "@/lib/validation";
+import { isContactRecord } from "@/lib/contactRecord";
 
 export const vendorStatusUpdateSchema = z.object({
   status: z.enum(["APPROVED", "REJECTED", "SUSPENDED", "PENDING"]),
@@ -45,11 +46,21 @@ export async function vendorAccountFor(
       select: {
         id: true,
         role: true,
+        authId: true,
         phone: true,
         guideProfile: { select: { id: true } },
         hotel: { select: { id: true } },
       },
     });
+
+    // Someone who only booked or enquired has no account: their record becomes the vendor's.
+    if (existing && isContactRecord(existing)) {
+      await tx.user.update({
+        where: { id: existing.id },
+        data: { role, name: contact.name.trim(), phone: phone ?? existing.phone },
+      });
+      return existing.id;
+    }
 
     if (existing) {
       // Reuse only an account of the same kind that hasn't listed yet — e.g.

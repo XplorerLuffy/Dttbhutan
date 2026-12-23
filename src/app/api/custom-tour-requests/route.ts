@@ -52,7 +52,10 @@ export async function POST(req: NextRequest) {
   }
 
   const customer = await findOrCreateCustomer(contact);
-  if (contact.phone) rest.notes = [rest.notes?.trim(), `Phone/WhatsApp: ${contact.phone}`].filter(Boolean).join(" ");
+  // The customer record keeps its first name and phone, so what was typed this time goes in the notes.
+  const givenName = contact.name.trim() === customer.name ? null : `Name given: ${contact.name.trim()}.`;
+  const givenPhone = contact.phone ? `Phone/WhatsApp: ${contact.phone}` : null;
+  rest.notes = [rest.notes?.trim(), givenName, givenPhone].filter(Boolean).join(" ") || undefined;
   const request = await prisma.customTourRequest.create({
     data: {
       ...rest,
